@@ -1,0 +1,13 @@
+# PLACEHOLDER LINES FOR TESTING THE PIPELINE - NOT REAL bet365 PRICES.
+# Copy to bet365_week13.csv and replace with the lines you see on bet365.
+player,team,market,line,over_odds,under_odds
+James Cook,BUF,rush_att,19.5,1.87,1.87
+Bijan Robinson,ATL,rush_att,18.5,1.87,1.87
+Tyler Allgeier,ARI,rush_att,16.5,1.87,1.87
+Josh Allen,BUF,rush_att,6.5,1.87,1.87
+Jayden Daniels,WAS,rush_att,7.5,1.87,1.87
+Jaxon Smith-Njigba,SEA,receptions,6.5,1.87,1.87
+Trey McBride,ARI,receptions,6.5,1.87,1.87
+Amon-Ra St. Brown,DET,receptions,6.5,1.87,1.87
+Drake London,ATL,receptions,5.5,1.87,1.87
+Jahmyr Gibbs,DET,receptions,3.5,1.87,1.87

@@ -1,0 +1,7 @@
+__pycache__/
+.pytest_cache/
+cache/*
+!cache/.gitkeep
+!cache/dispersion.json
+output/*
+!output/backtest_report.txt

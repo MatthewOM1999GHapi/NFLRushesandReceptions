@@ -1,0 +1,13 @@
+[project]
+name = "nfl-props"
+version = "0.1.0"
+description = "NFL rushing-attempt and reception prop projections priced against bet365 lines"
+requires-python = ">=3.11"
+dependencies = ["nflreadpy>=0.1.5", "polars", "pandas>=2.2", "numpy", "scipy", "pyarrow"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]

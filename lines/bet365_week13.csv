@@ -1,12 +1,176 @@
-# User-selected lines; odds are placeholder 1.91/1.91 (no prices supplied)
 player,team,market,line,over_odds,under_odds
-Bucky Irving,TB,rush_att,20.5,1.91,1.91
-Chris Rodriguez Jr.,JAX,rush_att,13.5,1.91,1.91
-Jakobi Meyers,JAX,receptions,4.5,1.91,1.91
-Tyler Allgeier,ARI,rush_att,18.5,1.91,1.91
-Makai Lemon,PHI,receptions,3.5,1.91,1.91
-DeVonta Smith,PHI,receptions,5.5,1.91,1.91
-Chuba Hubbard,CAR,rush_att,16.5,1.91,1.91
-Quinshon Judkins,CLE,rush_att,14.5,1.91,1.91
-Rachaad White,WAS,rush_att,3.5,1.91,1.91
-Rachaad White,WAS,receptions,3.5,1.91,1.91
+Jalen Coker,CAR,receptions,3.5,1.6667,2.2
+Chuba Hubbard,CAR,receptions,2.5,1.6452,2.22
+Darren Waller,CAR,receptions,2.5,2.35,1.5882
+Tetairoa McMillan,CAR,receptions,4.5,1.8,1.9524
+Mitchell Evans,CAR,receptions,1.5,2.05,1.7407
+John Metchie III,CAR,receptions,1.5,2.5,1.5263
+Tommy Tremble,CAR,receptions,2.5,2.2,1.6667
+Tai Felton,MIN,receptions,2.5,2.0,1.7692
+Aaron Jones,MIN,receptions,1.5,1.8696,1.8696
+Jordan Mason,MIN,receptions,0.5,1.4167,2.82
+Justin Jefferson,MIN,receptions,6.5,1.7143,2.1
+Bryce Young,CAR,rush_att,1.5,2.25,1.625
+Chuba Hubbard,CAR,rush_att,16.5,1.8333,1.9091
+Aaron Jones,MIN,rush_att,10.5,2.05,1.7407
+Jordan Mason,MIN,rush_att,13.5,1.9091,1.8333
+Kirk Cousins,MIN,rush_att,1.5,1.7143,2.1
+Josh Allen,BUF,rush_att,6.5,1.8696,1.8696
+James Cook,BUF,rush_att,19.5,1.8333,1.9091
+Tommy DeVito,NE,rush_att,3.5,1.7143,2.1
+Rhamondre Stevenson,NE,rush_att,13.5,1.8696,1.8696
+Corey Kiner,NE,rush_att,4.5,1.8696,1.8696
+Dalton Kincaid,BUF,receptions,2.5,1.6452,2.22
+Keon Coleman,BUF,receptions,1.5,1.8696,1.8696
+Dawson Knox,BUF,receptions,1.5,2.05,1.7407
+James Cook,BUF,receptions,1.5,2.2,1.6667
+Ty Johnson,BUF,receptions,2.5,2.55,1.5
+Khalil Shakir,BUF,receptions,3.5,1.8696,1.8696
+DJ Moore,BUF,receptions,3.5,1.7143,2.1
+Eli Raridon,NE,receptions,2.5,2.2,1.6667
+DeMario Douglas,NE,receptions,2.5,1.8696,1.8696
+Hunter Henry,NE,receptions,2.5,1.7407,2.05
+Mack Hollins,NE,receptions,2.5,1.9091,1.8333
+Saquon Barkley,PHI,receptions,1.5,2.7,1.4545
+DeVonta Smith,PHI,receptions,5.5,1.8696,1.8696
+Makai Lemon,PHI,receptions,3.5,1.7407,2.05
+Elijah Moore,PHI,receptions,0.5,1.5556,2.4
+Zach Ertz,PHI,receptions,1.5,1.8696,1.8696
+Will Shipley,PHI,receptions,1.5,2.4,1.5556
+Eli Stowers,PHI,receptions,1.5,2.55,1.5
+Darius Cooper,PHI,receptions,2.5,2.25,1.625
+Simi Fehoko,ARI,receptions,2.5,1.7692,2.0
+Harrison Wallace III,ARI,receptions,2.5,1.8333,1.9091
+Saquon Barkley,PHI,rush_att,14.5,1.9524,1.8
+Will Shipley,PHI,rush_att,5.5,1.8,1.9524
+Joe Milton III,PHI,rush_att,5.5,1.7407,2.05
+Tyler Allgeier,ARI,rush_att,18.5,1.9091,1.8333
+Evan Hull,ARI,rush_att,2.5,2.4,1.5556
+Kedon Slovis,ARI,rush_att,2.5,1.9524,1.8
+Jayden Daniels,WAS,rush_att,6.5,2.0,1.7692
+Rachaad White,WAS,rush_att,3.5,1.7407,2.05
+Jacory Croskey-Merritt,WAS,rush_att,14.5,1.8696,1.8696
+Austin Ekeler,WAS,rush_att,6.5,2.15,1.6897
+Tony Pollard,TEN,rush_att,20.5,2.0,1.7692
+Ollie Gordon II,MIA,rush_att,15.5,1.8696,1.8696
+Jaylen Wright,MIA,rush_att,2.5,2.1,1.7143
+Kyle McCord,MIA,rush_att,1.5,1.625,2.25
+Bo Nix,DEN,rush_att,3.5,1.9091,1.8333
+Jonah Coleman,DEN,rush_att,18.5,1.8,1.9524
+Ollie Gordon II,MIA,receptions,2.5,1.7143,2.1
+Caleb Douglas,MIA,receptions,3.5,2.22,1.6452
+Kevin Coleman Jr.,MIA,receptions,1.5,1.8333,1.9091
+Greg Dulcich,MIA,receptions,2.5,1.6061,2.3
+Will Kacmarek,MIA,receptions,0.5,2.2,1.6667
+Jaylen Wright,MIA,receptions,0.5,2.3,1.6061
+Chris Bell,MIA,receptions,1.5,1.5,2.55
+Evan Engram,DEN,receptions,2.5,2.4,1.5556
+Jaylen Waddle,DEN,receptions,3.5,2.2,1.6667
+Courtland Sutton,DEN,receptions,2.5,2.1,1.7143
+Pat Bryant,DEN,receptions,2.5,1.8696,1.8696
+Jonah Coleman,DEN,receptions,2.5,1.8,1.9524
+Ben Sinnott,WAS,receptions,0.5,2.05,1.7407
+Van Jefferson,WAS,receptions,0.5,1.4545,2.7
+Stefon Diggs,WAS,receptions,4.5,2.15,1.6897
+Rachaad White,WAS,receptions,1.5,2.75,1.4348
+Jacory Croskey-Merritt,WAS,receptions,1.5,1.8696,1.8696
+Austin Ekeler,WAS,receptions,1.5,1.5556,2.4
+Treylon Burks,WAS,receptions,2.5,2.3,1.6061
+Calvin Ridley,TEN,receptions,1.5,1.6667,2.2
+Daniel Bellinger,TEN,receptions,1.5,2.15,1.6897
+Gunnar Helm,TEN,receptions,2.5,1.9524,1.8
+Xavier Restrepo,TEN,receptions,1.5,1.8696,1.8696
+Elic Ayomanor,TEN,receptions,2.5,1.8696,1.8696
+Tony Pollard,TEN,receptions,3.5,2.2,1.6667
+Carnell Tate,TEN,receptions,4.5,1.9524,1.8
+Mike Evans,SF,receptions,4.5,2.0,1.7692
+Christian McCaffrey,SF,receptions,3.5,1.625,2.25
+Jordan Watkins,SF,receptions,1.5,2.3,1.6061
+George Kittle,SF,receptions,4.5,1.8696,1.8696
+Kyle Juszczyk,SF,receptions,0.5,1.5,2.55
+Kaelon Black,SF,receptions,0.5,1.8696,1.8696
+Keenan Allen,SF,receptions,3.5,2.3,1.6061
+Demarcus Robinson,SF,receptions,0.5,1.8696,1.8696
+Isaiah Likely,NYG,receptions,4.5,1.7143,2.1
+Darnell Mooney,NYG,receptions,2.5,2.75,1.4348
+Malik Nabers,NYG,receptions,5.5,1.9524,1.8
+Oronde Gadsden II,LAC,receptions,1.5,2.2,1.6667
+Omarion Hampton,LAC,receptions,1.5,1.6897,2.15
+David Njoku,LAC,receptions,1.5,2.1,1.7143
+Ladd McConkey,LAC,receptions,3.5,2.05,1.7407
+Keaton Mitchell,LAC,receptions,1.5,2.0,1.7692
+Tre Harris,LAC,receptions,2.5,1.5556,2.4
+Bucky Irving,TB,receptions,2.5,1.5882,2.35
+Emeka Egbuka,TB,receptions,3.5,1.7143,2.1
+Ted Hurst III,TB,receptions,1.5,1.5556,2.4
+Cade Otton,TB,receptions,3.5,2.2,1.6667
+Chris Godwin Jr.,TB,receptions,2.5,1.7407,2.05
+Omarion Hampton,LAC,rush_att,16.5,1.7692,2.0
+Keaton Mitchell,LAC,rush_att,3.5,1.8333,1.9091
+Justin Herbert,LAC,rush_att,4.5,1.7692,2.0
+Bucky Irving,TB,rush_att,20.5,1.9091,1.8333
+Baker Mayfield,TB,rush_att,3.5,2.05,1.7407
+Tee Higgins,CIN,receptions,4.5,2.22,1.6452
+Chase Brown,CIN,receptions,3.5,1.8,1.9524
+Mike Gesicki,CIN,receptions,2.5,2.5,1.5263
+Jack Endries,CIN,receptions,1.5,1.9524,1.8
+Drew Sample,CIN,receptions,0.5,1.4762,2.6
+Samaje Perine,CIN,receptions,1.5,1.9524,1.8
+Ja'Marr Chase,CIN,receptions,6.5,1.8696,1.8696
+Andrei Iosivas,CIN,receptions,1.5,2.25,1.625
+Dohnte Meyers,CIN,receptions,1.5,2.8,1.4255
+Tylan Wallace,CLE,receptions,1.5,1.9524,1.8
+Jerry Jeudy,CLE,receptions,1.5,1.6897,2.15
+Harold Fannin Jr.,CLE,receptions,3.5,1.6897,2.15
+KC Concepcion,CLE,receptions,3.5,1.7407,2.05
+Dylan Sampson,CLE,receptions,3.5,2.3,1.6061
+Denzel Boston,CLE,receptions,2.5,1.7692,2.0
+Quinshon Judkins,CLE,receptions,1.5,2.15,1.6897
+Amon-Ra St. Brown,DET,receptions,6.5,1.8,1.9524
+Isaac TeSlaa,DET,receptions,1.5,2.35,1.5882
+Jahmyr Gibbs,DET,receptions,4.5,2.22,1.6452
+Jameson Williams,DET,receptions,3.5,1.7692,2.0
+Sam LaPorta,DET,receptions,3.5,1.6897,2.15
+Bijan Robinson,ATL,receptions,3.5,1.7407,2.05
+Kyle Pitts,ATL,receptions,3.5,1.8696,1.8696
+Drake London,ATL,receptions,5.5,1.9524,1.8
+Jahmyr Gibbs,DET,rush_att,21.5,2.0,1.7692
+Jared Goff,DET,rush_att,2.5,2.25,1.625
+Bijan Robinson,ATL,rush_att,19.5,1.8696,1.8696
+Christian Watson,GB,receptions,4.5,1.7407,2.05
+Josh Jacobs,GB,receptions,2.5,1.8,1.9524
+Savion Williams,GB,receptions,2.5,2.2,1.6667
+Tucker Kraft,GB,receptions,3.5,1.7143,2.1
+Matthew Golden,GB,receptions,5.5,2.05,1.7407
+Noah Fant,NO,receptions,1.5,2.6,1.4762
+Audric Estime,NO,receptions,0.5,1.6061,2.3
+Jordyn Tyson,NO,receptions,3.5,1.7407,2.05
+Travis Etienne,NO,receptions,1.5,1.5405,2.45
+Chris Olave,NO,receptions,5.5,1.7692,2.0
+Juwan Johnson,NO,receptions,2.5,2.15,1.6897
+Josh Cameron,JAX,receptions,3.5,2.1,1.7143
+Chris Rodriguez Jr.,JAX,receptions,0.5,1.4762,2.6
+Travis Hunter,JAX,receptions,1.5,1.6667,2.2
+Nate Boerkircher,JAX,receptions,2.5,2.35,1.5882
+Jakobi Meyers,JAX,receptions,4.5,2.05,1.7407
+Brian Thomas Jr.,JAX,receptions,1.5,1.6667,2.2
+Ameer Abdullah,JAX,receptions,1.5,2.2,1.6667
+Rome Odunze,CHI,receptions,4.5,2.6,1.4762
+Kyle Monangai,CHI,receptions,1.5,2.9,1.4
+D'Andre Swift,CHI,receptions,2.5,2.1,1.7143
+Sam Roush,CHI,receptions,2.5,1.9524,1.8
+Chris Rodriguez Jr.,JAX,rush_att,13.5,1.8696,1.8696
+Travis Hunter,JAX,rush_att,1.5,2.15,1.6897
+Ameer Abdullah,JAX,rush_att,6.5,1.9524,1.8
+Trevor Lawrence,JAX,rush_att,3.5,2.1,1.7143
+Caleb Williams,CHI,rush_att,4.5,1.9091,1.8333
+Kyle Monangai,CHI,rush_att,8.5,1.9524,1.8
+D'Andre Swift,CHI,rush_att,12.5,1.9091,1.8333
+Josh Jacobs,GB,rush_att,14.5,1.8,1.9524
+Jordan Love,GB,rush_att,1.5,1.625,2.25
+Savion Williams,GB,rush_att,1.5,1.8696,1.8696
+Audric Estime,NO,rush_att,6.5,1.9524,1.8
+Travis Etienne,NO,rush_att,12.5,1.9091,1.8333
+Alvin Kamara,NO,rush_att,1.5,1.625,2.25
+Cam Ward,TEN,rush_att,4.5,2.15,1.6897
+Chig Okonkwo,WAS,receptions,4.5,2.25,1.625

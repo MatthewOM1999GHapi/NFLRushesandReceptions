@@ -3,5 +3,6 @@ __pycache__/
 cache/*
 !cache/.gitkeep
 !cache/dispersion.json
+!cache/calibration.json
 output/*
 !output/backtest_report.txt

@@ -119,6 +119,7 @@ def project_week(ctx: Context, season: int, week: int, live: bool = True,
     pressure = defense_pressure(p_r, cfg)
     mtables = build_matchup_tables(p_r, cfg)
     lg_qb_share = _league_qb_designed_share(pg_r)
+    qb_fracs = _starter_rush_fractions(pg[pg["season"] >= min(cfg.history_seasons) - 1])
 
     inj_week, report_week = inj_mod.injury_status(ctx.inj, season, week)
     ros = ctx.rosters[ctx.rosters["season"] == season]
@@ -140,7 +141,7 @@ def project_week(ctx: Context, season: int, week: int, live: bool = True,
             spec.drivers["matchup_score"] = round(mu.get("score", 0.0), 3)
             ti, roles = _team_inputs(team, opp, spec, ctx, p_r, pg_r, tg_r, cfg, ratios, catch, cpoe,
                                      pressure, inj_week, report_week, week, roster_latest, overrides,
-                                     sm, lg_qb_share, alpha_c, alpha_t)
+                                     sm, lg_qb_share, alpha_c, alpha_t, qb_fracs)
             tis[team] = ti
             role_rows.append(roles.assign(team=team))
         sim = simulate_game(tis[g.home_team], tis[g.away_team], sm, cfg.n_sims, cfg.seed + gi,
@@ -181,16 +182,36 @@ def project_week(ctx: Context, season: int, week: int, live: bool = True,
     return WeekResult(proj, samples, teams, roles, games)
 
 
+def _starter_rush_fractions(pg: pd.DataFrame) -> tuple[float, float]:
+    """Share of team scrambles and kneels taken by the starting QB (most dropbacks).
+
+    Starters leave some games early and backups often take the kneel-downs in blowouts, so
+    crediting the starter with every team scramble / kneel over-projects QB rush attempts.
+    """
+    q = pg[pg["position"] == "QB"]
+    if q.empty:
+        return 1.0, 1.0
+    idx = q.groupby(["game_id", "team"])["dropbacks"].idxmax()
+    starters = q.loc[idx]
+    team = q.groupby(["game_id", "team"])[["scrambles", "kneels"]].sum()
+    s = starters.set_index(["game_id", "team"])[["scrambles", "kneels"]]
+    scr = float(s["scrambles"].sum() / max(team["scrambles"].sum(), 1))
+    kn = float(s["kneels"].sum() / max(team["kneels"].sum(), 1))
+    return scr, kn
+
+
 def _league_qb_designed_share(pg: pd.DataFrame) -> float:
     q = pg[(pg["position"] == "QB") & (pg["dropbacks"] >= 15) & (pg["team_dr"] > 0)]
     return float((q["carries_d"] / q["team_dr"]).median()) if len(q) else 0.06
 
 
 def _team_inputs(team, opp, spec, ctx, p_r, pg_r, tg_r, cfg, ratios, catch, cpoe, pressure, inj_week,
-                 report_week, week, roster_latest, overrides, sm, lg_qb_share, alpha_c, alpha_t):
+                 report_week, week, roster_latest, overrides, sm, lg_qb_share, alpha_c, alpha_t,
+                 qb_fracs=(1.0, 1.0)):
     sh = player_shares(pg_r, tg_r, team, cfg, ratios, ctx.playcallers.get(team))
+    scratch = inj_mod.healthy_scratch_rates(pg_r, tg_r, ctx.inj, team)
     avail = inj_mod.availability(sh, team, inj_week, report_week, week, roster_latest, ctx.depth,
-                                 overrides, cfg)
+                                 overrides, cfg, scratch)
     sh["play_prob"] = sh["player_id"].map(avail).fillna(0.0)
 
     # ---- quarterback -----------------------------------------------------------------
@@ -312,5 +333,5 @@ def _team_inputs(team, opp, spec, ctx, p_r, pg_r, tg_r, cfg, ratios, catch, cpoe
     ti = TeamInputs(spec=spec, players=players, carry_states=base_c, target_states=base_t,
                     carry_full=carry_full, target_full=target_full, v_carry=v_c, v_target=v_t,
                     scramble_rate=scr, qb_index=qb_index, alpha_carries=a_c, alpha_targets=alpha_t,
-                    drivers=drivers)
+                    drivers=drivers, qb_scramble_frac=qb_fracs[0], qb_kneel_frac=qb_fracs[1])
     return ti, roles

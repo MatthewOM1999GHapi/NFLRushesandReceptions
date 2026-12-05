@@ -29,7 +29,7 @@ class Config:
 
     shrink_team_plays: float = 6.0         # pseudo-games toward league mean (pace)
     shrink_team_proe: float = 250.0        # pseudo-plays toward 0 PROE (neutral plays)
-    shrink_share_games: float = 1.0        # pseudo-games toward the snap-share-implied share
+    shrink_share_games: float = 0.3        # pseudo-games toward the snap-share-implied share
     shrink_state_share_att: float = 15.0   # pseudo-attempts: state-specific share -> overall share
     shrink_catch_rate: float = 60.0        # pseudo-targets toward expected catch rate
     shrink_scramble: float = 150.0         # pseudo-dropbacks toward league scramble rate

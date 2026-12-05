@@ -8,6 +8,9 @@ Reports, per market and position:
   * MAE of the projected mean vs. the naive baseline (rolling 4-game average)
   * log loss of P(over synthetic line): model vs. a Poisson around the baseline
   * calibration: projected P(over) bucket vs. actual hit rate
+Calibration: Platt scaling per market is fit on all but the last backtest season and scored on
+the last (honest holdout), then refit on everything and written to cache/calibration.json,
+which run_week.py applies. ``--from-csv`` recalibrates from a saved backtest without rerunning.
 ``--fit-dispersion`` grid-searches the Dirichlet share concentration (carries / targets) on a
 subset of weeks and writes cache/dispersion.json, which run_week.py then uses.
 """
@@ -26,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import data  # noqa: E402
 from config import Config  # noqa: E402
+from model import calibration as calib  # noqa: E402
 from model.distributions import line_probs, load_dispersion, save_dispersion  # noqa: E402
 from model.project import Context, project_week  # noqa: E402
 
@@ -98,11 +102,43 @@ def report(bt: pd.DataFrame) -> str:
         lines.append(f"{m:<11}{pos:<5} n={len(d):>5}  MAE model {mae_m:5.2f} vs base {mae_b:5.2f} "
                      f"({(mae_m / mae_b - 1):+.1%})  logloss {ll_m:.4f} vs {ll_b:.4f}  "
                      f"bias {(d['mean'] - d['actual']).mean():+.2f}  z-sd {z.std():.2f}")
-    lines.append("\nCalibration (all markets): projected P(over) bucket -> actual hit rate")
-    b = pd.cut(bt["p_over"], np.linspace(0, 1, 11))
-    cal = bt.groupby(b, observed=True).agg(n=("hit", "size"), proj=("p_over", "mean"), actual=("hit", "mean"))
-    for idx, r in cal.iterrows():
-        lines.append(f"  {str(idx):<12} n={int(r['n']):>5}  proj {r['proj']:.3f}  actual {r['actual']:.3f}")
+    lines.append("\nCalibration, raw model (all markets): projected P(over) bucket -> actual hit rate")
+    lines += calibration_table(bt["p_over"], bt["hit"])
+    return "\n".join(lines)
+
+
+def calibration_table(p: pd.Series, hit: pd.Series) -> list[str]:
+    b = pd.cut(p, np.linspace(0, 1, 11))
+    cal = pd.DataFrame({"p": p, "hit": hit}).groupby(b, observed=True).agg(
+        n=("hit", "size"), proj=("p", "mean"), actual=("hit", "mean"))
+    return [f"  {str(i):<12} n={int(r['n']):>5}  proj {r['proj']:.3f}  actual {r['actual']:.3f}"
+            for i, r in cal.iterrows()]
+
+
+def fit_calibration(bt: pd.DataFrame, cfg: Config) -> str:
+    """Holdout test (fit on earlier seasons, score the last), then refit on all and save."""
+    bt = bt[bt["play_prob"] > 0]
+    lines = ["\nProbability calibration (Platt scaling per market)"]
+    seasons = sorted(bt["season"].unique())
+    if len(seasons) > 1:
+        train, test = bt[bt["season"] < seasons[-1]], bt[bt["season"] == seasons[-1]]
+        lines.append(f"Holdout: fit on {seasons[:-1]}, scored on {seasons[-1]}")
+        cal_p = pd.Series(np.nan, index=test.index)
+        for m, d in train.groupby("market"):
+            params = calib.fit_platt(d["p_over"].to_numpy(), d["hit"].to_numpy())
+            t = test["market"] == m
+            cal_p[t] = calib.apply_platt(test.loc[t, "p_over"].to_numpy(), params)
+            tt = test[t]
+            lines.append(f"  {m:<11} logloss raw {log_loss(tt['p_over'].to_numpy(), tt['hit'].to_numpy()):.4f}"
+                         f" -> calibrated {log_loss(cal_p[t].to_numpy(), tt['hit'].to_numpy()):.4f}"
+                         f"  (a={params['a']:.3f}, b={params['b']:+.3f})")
+        lines.append(f"Holdout calibration after scaling ({seasons[-1]}):")
+        lines += calibration_table(cal_p, test["hit"])
+    final = {m: calib.fit_platt(d["p_over"].to_numpy(), d["hit"].to_numpy()) for m, d in bt.groupby("market")}
+    path = cfg.cache_dir / "calibration.json"
+    calib.save(path, final)
+    lines.append(f"Final fit on all seasons written to {path}: " +
+                 ", ".join(f"{m} a={p['a']:.3f} b={p['b']:+.3f}" for m, p in final.items()))
     return "\n".join(lines)
 
 
@@ -117,10 +153,18 @@ def main(argv=None):
     ap.add_argument("--weeks", default="3-18")
     ap.add_argument("--sims", type=int, default=2000)
     ap.add_argument("--fit-dispersion", action="store_true")
+    ap.add_argument("--from-csv", type=Path, default=None,
+                    help="recalibrate from a saved backtest CSV instead of rerunning")
     args = ap.parse_args(argv)
 
     cfg = Config(n_sims=args.sims)
     data.configure(cfg)
+    if args.from_csv:
+        bt = pd.read_csv(args.from_csv)
+        rep = report(bt) + "\n" + fit_calibration(bt, cfg)
+        (cfg.output_dir / "backtest_report.txt").write_text(rep)
+        print(rep)
+        return
     seasons = sorted(set(args.seasons) | {min(args.seasons) - 1} | set(cfg.history_seasons))
     print(f"Loading {seasons} ...", flush=True)
     ctx = Context.load(cfg, seasons, live=False)
@@ -134,14 +178,16 @@ def main(argv=None):
         old = load_dispersion(path)
         path.unlink(missing_ok=True)
         results = {}
-        for alpha in (10.0, 20.0, 40.0, 80.0, 200.0):
-            cfg.alpha_carries = cfg.alpha_targets = alpha
+        # carry and target noise act on separate share pools, so the two grids are walked
+        # together and each market picks its own best value
+        for a_c, a_t in zip((4.0, 6.0, 8.0, 10.0, 14.0, 20.0), (20.0, 28.0, 35.0, 40.0, 50.0, 70.0)):
+            cfg.alpha_carries, cfg.alpha_targets = a_c, a_t
             bt = run(ctx, fit_weeks, cfg, verbose=False)
-            for m in ("rush_att", "receptions"):
+            for m, a in (("rush_att", a_c), ("receptions", a_t)):
                 d = bt[(bt["market"] == m) & (bt["play_prob"] > 0)]
-                results[(m, alpha)] = log_loss(d["p_over"].to_numpy(), d["hit"].to_numpy())
-            print(f"  alpha {alpha:>5}: logloss rush {results[('rush_att', alpha)]:.4f}  "
-                  f"rec {results[('receptions', alpha)]:.4f}", flush=True)
+                results[(m, a)] = log_loss(d["p_over"].to_numpy(), d["hit"].to_numpy())
+            print(f"  alpha carries {a_c:>4}: rush logloss {results[('rush_att', a_c)]:.4f} | "
+                  f"alpha targets {a_t:>4}: rec logloss {results[('receptions', a_t)]:.4f}", flush=True)
         for m, key in (("rush_att", "alpha_carries"), ("receptions", "alpha_targets")):
             best[key] = min((a for (mm, a) in results if mm == m), key=lambda a: results[(m, a)])
         save_dispersion(path, {**old, **best})
@@ -151,7 +197,7 @@ def main(argv=None):
     bt = run(ctx, weeks, cfg)
     f = cfg.output_dir / f"backtest_{'_'.join(map(str, args.seasons))}.csv"
     bt.to_csv(f, index=False)
-    rep = report(bt)
+    rep = report(bt) + "\n" + fit_calibration(bt, cfg)
     (cfg.output_dir / "backtest_report.txt").write_text(rep)
     print(f"\nWrote {f}\n\n{rep}")
 

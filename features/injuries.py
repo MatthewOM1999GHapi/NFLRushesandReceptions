@@ -36,8 +36,14 @@ def injury_status(inj: pd.DataFrame, season: int, week: int) -> tuple[pd.DataFra
 
 def availability(shares: pd.DataFrame, team: str, inj_week: pd.DataFrame, report_week: int | None,
                  target_week: int, roster_latest: pd.DataFrame, depth: pd.DataFrame,
-                 overrides: pd.DataFrame | None, cfg: Config) -> pd.Series:
-    """Play probability for every player in ``shares`` (index = player_id)."""
+                 overrides: pd.DataFrame | None, cfg: Config,
+                 scratch_rate: dict | None = None) -> pd.Series:
+    """Play probability for every player in ``shares`` (index = player_id).
+
+    scratch_rate: recent healthy-scratch rate per player (inactive with no injury listed);
+    applied to players without a designation this week.
+    """
+    scratch_rate = scratch_rate or {}
     status = inj_week.set_index("gsis_id")["report_status"].to_dict()
     ros = roster_latest.set_index("gsis_id")
     on_depth = set(depth.loc[depth["team"] == team, "gsis_id"].dropna())
@@ -67,6 +73,8 @@ def availability(shares: pd.DataFrame, team: str, inj_week: pd.DataFrame, report
         # depth chart (activated from IR / healthy scratch returning)
         if p > 0 and st is None and r["last_ord"] >= 2 and on_depth and pid not in on_depth:
             p = 0.0
+        if p > 0 and st is None:
+            p = min(p, 1.0 - scratch_rate.get(pid, 0.0))
         out[pid] = p
     s = pd.Series(out, dtype=float)
     if overrides is not None and len(overrides):
@@ -76,6 +84,31 @@ def availability(shares: pd.DataFrame, team: str, inj_week: pd.DataFrame, report
             if pid is not None and pid in s.index:
                 s[pid] = float(o["play_prob"])
     return s
+
+
+def healthy_scratch_rates(pg: pd.DataFrame, team_games: pd.DataFrame, inj: pd.DataFrame,
+                          team: str, n_games: int = 4) -> dict:
+    """Share of the team's last ``n_games`` (since the player joined) in which the player was
+    inactive without appearing on that week's injury report (healthy scratch / coach's decision).
+    """
+    tg = team_games[team_games["team"] == team].sort_values(["season", "week"]).tail(n_games)
+    if tg.empty:
+        return {}
+    keys = list(zip(tg["season"], tg["week"]))
+    d = pg[(pg["team"] == team) & pg["season"].isin(set(tg["season"]))]
+    active = d[(d["offense_pct"] > 0) | (d["carries_d"] + d["targets"] > 0)]
+    first = active.groupby("player_id").apply(
+        lambda g: (g["season"] * 100 + g["week"]).min(), include_groups=False)
+    act = set(zip(active["player_id"], active["season"], active["week"]))
+    listed = set(zip(inj["gsis_id"], inj["season"], inj["week"])) if len(inj) else set()
+    out = {}
+    for pid, f in first.items():
+        games = [(s, w) for s, w in keys if s * 100 + w >= f]
+        if not games:
+            continue
+        scratched = sum((pid, s, w) not in act and (pid, s, w) not in listed for s, w in games)
+        out[pid] = scratched / len(games)
+    return out
 
 
 def load_overrides(lines_dir: Path, week: int) -> pd.DataFrame | None:

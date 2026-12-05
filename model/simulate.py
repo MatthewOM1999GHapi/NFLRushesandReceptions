@@ -37,6 +37,10 @@ class TeamInputs:
     alpha_carries: float
     alpha_targets: float
     drivers: dict = field(default_factory=dict)
+    # share of team scrambles / kneels the starter actually takes (early exits, backups
+    # kneeling in blowouts); fit from history in model.project
+    qb_scramble_frac: float = 1.0
+    qb_kneel_frac: float = 1.0
 
 
 def simulate_team(rng: np.random.Generator, ti: TeamInputs, margin: np.ndarray, sm: ScriptModel,
@@ -84,7 +88,9 @@ def simulate_team(rng: np.random.Generator, ti: TeamInputs, margin: np.ndarray, 
     rush_att = carries.copy()
     if ti.qb_index is not None:
         q = ti.qb_index
-        rush_att[:, q] += np.where(plays_flag[:, q], scr + (kneels if kneels_count else 0), 0)
+        qb_scr = rng.binomial(scr, ti.qb_scramble_frac)
+        qb_kn = rng.binomial(kneels, ti.qb_kneel_frac) if kneels_count else 0
+        rush_att[:, q] += np.where(plays_flag[:, q], qb_scr + qb_kn, 0)
 
     return {"rush_att": rush_att, "receptions": rec, "targets": targets, "active": plays_flag,
             "team": {"plays": plays, "dropbacks": dropbacks, "designed_runs": runs,

@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import data  # noqa: E402
 from config import Config  # noqa: E402
+from model import calibration as calib  # noqa: E402
 from model.distributions import line_probs  # noqa: E402
 from model.pricing import price_line  # noqa: E402
 from model.project import Context, project_week  # noqa: E402
@@ -34,18 +35,23 @@ def price_week(res, lines: pd.DataFrame, cfg: Config) -> pd.DataFrame:
     unmatched = m[m["player_id"].isna()]
     for _, r in unmatched.iterrows():
         warnings.warn(f"No projection matched odds row: {r['player']} ({r['team']}) {r['market']}")
+    cal = calib.load(cfg.cache_dir / "calibration.json")
+    if not cal:
+        warnings.warn("No cache/calibration.json: using raw (overconfident) probabilities. "
+                      "Run backtest.py to fit calibration.")
     out = []
     for _, r in m.dropna(subset=["player_id"]).iterrows():
         x = res.samples.get((r["player_id"], r["market"]))
         if x is None:
             warnings.warn(f"No {r['market']} projection for {r['player']} ({r['team']})")
             continue
-        po, pu, pp = line_probs(x, float(r["line"]))
+        raw_over, raw_under, pp = line_probs(x, float(r["line"]))
+        po, pu, pp = calib.calibrate_line(raw_over, raw_under, pp, cal.get(r["market"]))
         pr = price_line(po, pu, pp, float(r["over_odds"]), float(r["under_odds"]), cfg.devig_method,
                         cfg.kelly_fraction, cfg.kelly_cap)
         out.append({"player_id": r["player_id"], "market": r["market"], "line": r["line"],
                     "over_odds": r["over_odds"], "under_odds": r["under_odds"], "book": r["book"],
-                    "p_over": po, "p_under": pu, "p_push": pp, **pr})
+                    "p_over": po, "p_under": pu, "p_push": pp, "p_over_raw": raw_over, **pr})
     priced = pd.DataFrame(out)
     if priced.empty:
         return proj.assign(line=np.nan)
@@ -101,7 +107,7 @@ def main(argv=None):
     out = price_week(res, lines, cfg)
 
     cols = ["player", "position", "team", "opp", "market", "mean", "median", "p10", "p90", "sd",
-            "line", "book", "over_odds", "under_odds", "p_over", "p_under", "p_push", "novig_over",
+            "line", "book", "over_odds", "under_odds", "p_over", "p_under", "p_push", "p_over_raw", "novig_over",
             "novig_under", "side", "edge", "ev", "fair_over_odds", "fair_under_odds", "kelly",
             "share", "share_last", "snap_share", "catch_rate", "play_prob", "inj_note", "player_id",
             "game_id"]

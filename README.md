@@ -33,24 +33,26 @@ joint Monte Carlo per game gives the distribution.
 | Team volume | `features/team_volume.py` | Neutral pace (s/play) and PROE (score within 7, WP 20–80%, outside the final 2 min of each half; recency-weighted, shrunk). The script model is fit on 2023+ team-games: plays and dropback rate as a function of implied team total and final margin; kneels and game-state mix by margin. Opponent pace, plays allowed, PROE allowed. Wind > 15 mph outdoors cuts pass rate. |
 | Player shares | `features/player_shares.py` | Carry share of team *designed* runs (the QB is in the same pool, so QB designed runs reduce RB carries) and target share. Exponentially weighted over the team's last 8 games (QBs: half-life 8, 17 games), measured on games the player was active, shrunk toward a snap-share prior, split by game state (lead > 7 / within 7 / trail > 7). |
 | RB roles | `features/rb_roles.py` | Early-down, 3rd-down / 2-minute and inside-10 splits; screen share; drive rotation (higher rotation means more carry variance). |
-| Injuries | `features/injuries.py` | Injury report → play probability. An absent player's share goes to teammates by how the team **actually** used them in past games he missed (fallback: pro rata, same position ×3). Shares teammates already absorbed during recent absences are backed out first. Trades reset windows (shares are per team). Play-caller changes go in `playcallers.csv`. |
-| QB rushing | `features/qb_rush.py` | Designed runs (share of the designed-run pool; sneak / RPO-keep diagnostics), scrambles per dropback × the opponent's scramble-allowed multiplier (FTN pressure / blitz profile), and kneels from the script model. `--no-kneels` if your book excludes them. Backup starters with little history are blended toward the league starter rate. |
+| Injuries | `features/injuries.py` | Injury report → play probability; players without a designation get 1 − their recent healthy-scratch rate (games inactive with no injury listed). An absent player's share goes to teammates by how the team **actually** used them in past games he missed (fallback: pro rata, same position ×3). Shares teammates already absorbed during recent absences are backed out first. Trades reset windows (shares are per team). Play-caller changes go in `playcallers.csv`. |
+| QB rushing | `features/qb_rush.py` | Designed runs (share of the designed-run pool; sneak / RPO-keep diagnostics), scrambles per dropback × the opponent's scramble-allowed multiplier (FTN pressure / blitz profile), and kneels from the script model. `--no-kneels` if your book excludes them. Backup starters with little history are blended toward the league starter rate. The starter gets only his historical share of team scrambles and kneels (backups kneel in blowouts; starters leave some games early). |
 | Receiving | `features/receiving.py` | Catch rate = league curve at the player's air yards + shrunk player residual + ½ × (starter CPOE − team recent CPOE). `ShareProvider` is the slot for routes / TPRR. |
 | Matchup | `features/matchup.py` | Run buckets (end = outside, guard / tackle / middle = inside) × under center vs shotgun, plus box type (≤ 6 / 7 / ≥ 8). Offense success vs defense success allowed per bucket, usage-weighted and EB-shrunk. Acts through plays (capped ±3%) and a tiny pass-rate nudge (±1 pt). Hooks for paid run-concept and coverage data. |
 | Simulation | `model/simulate.py` | One margin draw shared by both teams per sim. Per team: plays → dropbacks (binomial) → scrambles, sacks, targets; kneels; questionable-player availability draws; Dirichlet-multinomial carries and targets; binomial catches. RB carries and WR receptions co-move with game script. |
-| Pricing | `model/pricing.py` | No-vig (multiplicative or power), edge vs the no-vig probability, EV, fair odds, fractional Kelly (¼, capped at 3%). Pushes are handled on integer lines. Distributions are **conditional on the player playing**, because props are void otherwise. |
+| Pricing | `model/pricing.py` | No-vig (multiplicative or power), edge vs the no-vig probability, EV, fair odds, fractional Kelly (¼, capped at 3%). Pushes are handled on integer lines. Distributions are **conditional on the player playing**, because props are void otherwise. Over/under probabilities are then calibrated (`model/calibration.py`, Platt scaling per market fit on the walk-forward backtest) because the raw simulation is overconfident in the tails; `p_over_raw` keeps the uncalibrated value. |
 | Odds | `odds/` | `OddsSource` protocol; `bet365_csv` is the default. To add a paid feed (odds-api.io, SportsGameOdds), implement `get_lines(season, week)` and `@register` it. Name matching normalizes suffixes and punctuation and matches on name + team; unmatched rows trigger a warning. |
 
 Tunables (half-lives, shrinkage k's, caps, Kelly fraction, kneel handling) are in `config.py`.
-`backtest.py --fit-dispersion` writes `cache/dispersion.json` (share-noise concentration per market),
-which `run_week.py` picks up automatically.
+`backtest.py --fit-dispersion` writes `cache/dispersion.json` (share-noise concentration per market)
+and every backtest writes `cache/calibration.json`; `run_week.py` picks both up automatically.
+Refit once or twice a season: `python backtest.py --fit-dispersion` (about 25 minutes).
 
 ## Validation
 
 `backtest.py` runs a walk-forward test: each week is projected using only earlier games. Historical
 bet365 lines aren't available, so each player-market gets a synthetic line at floor(rolling-4 avg) + 0.5.
 It reports MAE vs the rolling-4 baseline, log loss of P(over) vs a Poisson-around-baseline, and a
-calibration table, all written to `output/backtest_report.txt`.
+calibration table, all written to `output/backtest_report.txt`. Calibration is checked honestly: it is
+fit on the earlier seasons and scored on the last one before the final fit on all seasons.
 
 ## Known limits / next steps
 

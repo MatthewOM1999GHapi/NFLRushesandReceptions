@@ -16,6 +16,7 @@ class Config:
     cache_dir: Path = ROOT / "cache"
     lines_dir: Path = ROOT / "lines"
     output_dir: Path = ROOT / "output"
+    bets_dir: Path = ROOT / "bets"           # tracked: priced snapshots + season log for grading
     playcallers_file: Path = ROOT / "playcallers.csv"
     max_cache_age_hours: float = 12.0
 
@@ -69,6 +70,11 @@ class Config:
     kelly_fraction: float = 0.25
     kelly_cap: float = 0.03                # max stake as fraction of bankroll
     min_edge_report: float = 0.0
+    # market blend (model.blend; weights in cache/blend.json) and the bet card
+    use_market_blend: bool = True
+    card_min_ev: float = 0.03              # EV per unit after blending
+    card_max_bets: int = 20
+    card_max_share_swing: float = 0.15     # availability-driven share change that makes it no-bet
 
     extra: dict = field(default_factory=dict)
 

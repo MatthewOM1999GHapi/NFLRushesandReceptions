@@ -1,4 +1,4 @@
-# Handoff notes (after week 13, 2026)
+# Handoff notes (after week 13, 2026; items 1-3 done)
 
 Read this first in a new session. Work on branch `claude/week13-lines` (not merged to `main`).
 
@@ -43,19 +43,39 @@ Read this first in a new session. Work on branch `claude/week13-lines` (not merg
    Untested: play-caller-level tendencies.
 4. Model expected margins come from the market spread, so it has no opinion on spreads.
 
-## Next work (agreed with the user, in order)
+## Done (after week 13, this branch)
 
-1. **Availability check** (~20-30 min): when a lines file is loaded, list (a) players with a book line
-   whom the model has out or does not project, (b) projected starters with no book line. Use
-   Wed-Fri practice participation from the injury data, not just game status. Test on week 13: it
-   should flag Harvey, Rattler/Zach Wilson, Emanuel Wilson, Corbin.
-2. **Market blend** (~1-1.5 h, backtests take ~25 min each): shrink the model toward the book's no-vig
-   probability, fit the weight on the backtest (synthetic lines only, so treat it as provisional and
-   refit once a few weeks of real bet365 lines are graded). Goal: a short card (10-20 bets), not 100.
-3. **Weekly grader + CLV** (~20-30 min): `grade_week.py --week N` -> record, P/L, ROI by market, side,
-   EV tier, line size; append to a season log. Closing-line value from an optional
-   `lines/bet365_week{N}_close.csv` the user supplies before kickoff.
-4. Later: receptions model (routes / targets per route from participation data, depth-chart snaps,
-   man/zone splits), then backtest.
+1. **Availability check** (`model/availability_check.py`, runs in `run_week.py`): flags lined players
+   the model has out / questionable / not projected and projected starters with no line, with game
+   status + practice (nflverse has one practice status per player-week, not each Wed-Fri day).
+   Writes `output/week{N}_availability.csv` and `output/week{N}_overrides_suggested.csv`;
+   `--trust-book` re-projects with the suggestions (user overrides win). Replay of week 13 without
+   overrides (`--include-played --lines-dir <dir without overrides>`) flags Corbin, Rattler / Zach
+   Wilson, Emanuel Wilson (model out) and Harvey (Questionable, full practice). Also fixed: the
+   healthy-scratch rate counted IR / practice-squad weeks and weeks with no team injury report as
+   scratches (made e.g. Croskey-Merritt, Ertz, Iosivas 50-75%).
+   Lines files `bet365_week{N}_<suffix>.csv` (e.g. `_mnf`) are now read with the main file.
+2. **Market blend** (`model/blend.py`, `cache/blend.json`): logit blend of the calibrated model with
+   bet365 no-vig, then the card = EV >= 3%, top 20, minus lines with a >= 15-pt availability-driven
+   share swing (lesson 2). Backtest fit is useless here: vs its Poisson-baseline stand-in market w =
+   0.95 (the model beats that market easily). Week 13 real lines: best w = 0.04 receptions, 0.85
+   rush (126 / 50 lines). Shipped: shrunk to 0.5 with 300 pseudo-lines -> **receptions 0.36,
+   rush 0.55**. Refit as weeks are graded: `python -m model.blend --from-log bets/season_log.csv`
+   (week 13 is not in the log: it was a replay). Week 13 replay card: 20 bets, 11-7 +4.1u graded,
+   2 MNF pending; in-sample, so no evidence yet.
+3. **Grader** (`grade_week.py --week N`): grades `bets/week{N}_priced.csv` (snapshot `run_week.py`
+   saves; tracked so it survives the container) by market, side, EV tier, line size and card;
+   pending for unplayed games; CLV from `lines/bet365_week{N}_close.csv`; appends to
+   `bets/season_log.csv`. Week 13 grading uses `bets/week13_priced_replay.csv` (replay from
+   pre-week data, not the prices actually bet) and is not logged.
+
+## Next work
+
+1. Each week: run before kickoff (snapshot), ask the user for closing prices (`_close.csv`) just
+   before kickoff, grade after MNF, refit the blend every 1-2 weeks.
+2. Raise `card_min_ev` if the card stays at the 20 cap: a capped card means the threshold, not the
+   edge, decides the size.
+3. Later: receptions model (routes / targets per route from participation data, depth-chart snaps,
+   man/zone splits), then backtest. Receptions is where the book beats the model most (w ~0).
 
 Staking advice given: 0.5-1% of bankroll per bet, top tier only, until CLV shows an edge.

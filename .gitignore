@@ -6,3 +6,4 @@ cache/*
 !cache/calibration.json
 output/*
 !output/backtest_report.txt
+!cache/blend.json

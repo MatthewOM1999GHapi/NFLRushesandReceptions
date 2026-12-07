@@ -22,7 +22,14 @@ Weekly workflow:
    with game status and practice participation. Suggested overrides go to
    `output/week{N}_overrides_suggested.csv`; `--trust-book` re-projects with them (your own
    overrides file still wins).
-5. Read `output/week{N}_projections.csv` and the console list of top edges with their drivers.
+5. Read the **card** (console): lines whose EV after the market blend is >= 3%, best 20 by EV,
+   minus no-bet lines whose projection leans on a >= 15-pt availability-driven share swing.
+   `output/week{N}_projections.csv` has every line (`card` column, `p_over_model` before blending).
+   A priced snapshot is kept in `bets/week{N}_priced.csv` (tracked) for grading.
+6. After the games: `python grade_week.py --week N` grades the snapshot (1u on the model's side):
+   record, P/L, ROI by market, side, EV tier, line size and card, MAE line vs model; appends to
+   `bets/season_log.csv`. For closing-line value, save the lines just before kickoff as
+   `lines/bet365_week{N}_close.csv` (same columns).
 
 Lines in `bet365_week{N}.csv` and any `bet365_week{N}_<suffix>.csv` (e.g. `_mnf`) are combined;
 `_close` files are only used by the grader. `--include-played` replays a past week from pre-week
@@ -48,6 +55,7 @@ joint Monte Carlo per game gives the distribution.
 | Matchup | `features/matchup.py` | Run buckets (end = outside, guard / tackle / middle = inside) × under center vs shotgun, plus box type (≤ 6 / 7 / ≥ 8). Offense success vs defense success allowed per bucket, usage-weighted and EB-shrunk. Acts through plays (capped ±3%) and a tiny pass-rate nudge (±1 pt). Hooks for paid run-concept and coverage data. |
 | Simulation | `model/simulate.py` | One margin draw shared by both teams per sim. Per team: plays → dropbacks (binomial) → scrambles, sacks, targets; kneels; questionable-player availability draws; Dirichlet-multinomial carries and targets; binomial catches. RB carries and WR receptions co-move with game script. |
 | Pricing | `model/pricing.py` | No-vig (multiplicative or power), edge vs the no-vig probability, EV, fair odds, fractional Kelly (¼, capped at 3%). Pushes are handled on integer lines. Distributions are **conditional on the player playing**, because props are void otherwise. Over/under probabilities are then calibrated (`model/calibration.py`, Platt scaling per market fit on the walk-forward backtest) because the raw simulation is overconfident in the tails; `p_over_raw` keeps the uncalibrated value. |
+| Market blend | `model/blend.py` | logit p = w·logit(model) + (1−w)·logit(book no-vig), per market. `w` is fit by `backtest.py` against a Poisson-around-baseline stand-in market (provisional: that market is weaker than bet365) and written to `cache/blend.json`; refit on graded real lines with `python -m model.blend --from-log bets/season_log.csv` (shrunk toward the current `w`). |
 | Odds | `odds/` | `OddsSource` protocol; `bet365_csv` is the default. To add a paid feed (odds-api.io, SportsGameOdds), implement `get_lines(season, week)` and `@register` it. Name matching normalizes suffixes and punctuation and matches on name + team; unmatched rows trigger a warning. |
 
 Tunables (half-lives, shrinkage k's, caps, Kelly fraction, kneel handling) are in `config.py`.

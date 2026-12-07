@@ -223,6 +223,7 @@ def main(argv=None):
     ap.add_argument("--close", type=Path, default=None,
                     help="closing lines CSV (default lines/bet365_week{N}_close.csv if present)")
     ap.add_argument("--no-log", action="store_true", help="do not write bets/season_log.csv")
+    ap.add_argument("--log-replay", action="store_true", help="log a replay snapshot anyway")
     args = ap.parse_args(argv)
 
     cfg = Config(season=args.season)
@@ -244,7 +245,9 @@ def main(argv=None):
     print(report(b))
     cfg.output_dir.mkdir(exist_ok=True)
     b.round(4).to_csv(cfg.output_dir / f"week{args.week}_graded.csv", index=False)
-    if not args.no_log:
+    if source.endswith("_replay.csv") and not args.log_replay:
+        print("\nReplay snapshot: not written to the season log (use --log-replay to force).")
+    elif not args.no_log:
         cfg.bets_dir.mkdir(exist_ok=True)
         log = update_log(cfg.bets_dir / "season_log.csv", b, args.season, args.week)
         lg = log[log["season"] == args.season]

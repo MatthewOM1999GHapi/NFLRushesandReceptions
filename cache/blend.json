@@ -1,0 +1,18 @@
+{
+  "receptions": {
+    "w": 0.3643,
+    "n": 126,
+    "w_real_fit": 0.0413,
+    "w_prior": 0.5,
+    "source": "real lines (week 13 2026 replay, 176 graded) shrunk to prior 0.5, prior_n=300",
+    "w_backtest": 0.95
+  },
+  "rush_att": {
+    "w": 0.5504,
+    "n": 50,
+    "w_real_fit": 0.853,
+    "w_prior": 0.5,
+    "source": "real lines (week 13 2026 replay, 176 graded) shrunk to prior 0.5, prior_n=300",
+    "w_backtest": 0.95
+  }
+}

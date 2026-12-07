@@ -11,6 +11,9 @@ Reports, per market and position:
 Calibration: Platt scaling per market is fit on all but the last backtest season and scored on
 the last (honest holdout), then refit on everything and written to cache/calibration.json,
 which run_week.py applies. ``--from-csv`` recalibrates from a saved backtest without rerunning.
+Market blend: the weight w of logit(p) = w*logit(model) + (1-w)*logit(market) is fit per market
+with the Poisson-around-baseline probability as a stand-in market (no historical bet365 prices)
+and written to cache/blend.json (see model/blend.py; refit on real lines once graded).
 ``--fit-dispersion`` grid-searches the Dirichlet share concentration (carries / targets) on a
 subset of weeks and writes cache/dispersion.json, which run_week.py then uses.
 """
@@ -29,6 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import data  # noqa: E402
 from config import Config  # noqa: E402
+from model import blend as mblend  # noqa: E402
 from model import calibration as calib  # noqa: E402
 from model.distributions import line_probs, load_dispersion, save_dispersion  # noqa: E402
 from model.project import Context, project_week  # noqa: E402
@@ -142,6 +146,44 @@ def fit_calibration(bt: pd.DataFrame, cfg: Config) -> str:
     return "\n".join(lines)
 
 
+def fit_blend(bt: pd.DataFrame, cfg: Config) -> str:
+    """Fit the market-blend weight per market on calibrated backtest probabilities, with the
+    Poisson-around-baseline P(over) as the market. Holdout: fit on earlier seasons, score the last."""
+    bt = bt[bt["play_prob"] > 0].copy()
+    cal = calib.load(cfg.cache_dir / "calibration.json")
+    bt["p_cal"] = np.nan
+    for m, d in bt.groupby("market"):
+        bt.loc[d.index, "p_cal"] = calib.apply_platt(d["p_over"].to_numpy(), cal.get(m))
+    lines = ["\nMarket blend: logit p = w*logit(model, calibrated) + (1-w)*logit(baseline market)"]
+    seasons = sorted(bt["season"].unique())
+    out = {}
+    for m, d in bt.groupby("market"):
+        y = d["hit"].to_numpy()
+        if len(seasons) > 1:
+            tr, te = d[d["season"] < seasons[-1]], d[d["season"] == seasons[-1]]
+            w_tr = mblend.fit_weight(tr["p_cal"], tr["p_over_base"], tr["hit"])
+            yt = te["hit"].to_numpy()
+            lines.append(f"  {m:<11} holdout {seasons[-1]}: w={w_tr:.2f}  logloss model "
+                         f"{mblend.log_loss(te['p_cal'], yt):.4f}  market {mblend.log_loss(te['p_over_base'], yt):.4f}"
+                         f"  blend {mblend.log_loss(mblend.blend(te['p_cal'], te['p_over_base'], w_tr), yt):.4f}")
+        w = mblend.fit_weight(d["p_cal"], d["p_over_base"], y)
+        out[m] = {"w": round(w, 4), "n": int(len(d)),
+                  "source": "backtest vs Poisson-baseline market (provisional; refit on real lines)"}
+        lines.append(f"  {m:<11} all seasons: w={w:.2f} (n={len(d)})")
+    path = cfg.cache_dir / "blend.json"
+    cur = mblend.load(path)
+    for m, v in out.items():
+        if str(cur.get(m, {}).get("source", "")).startswith("real lines"):
+            # a fit on real bet365 lines beats this stand-in market: keep it, record ours
+            cur[m]["w_backtest"] = v["w"]
+            lines.append(f"  {m}: kept real-lines w={cur[m]['w']:.2f} (backtest w recorded only)")
+        else:
+            cur[m] = v
+    mblend.save(path, cur)
+    lines.append(f"Written to {path}")
+    return "\n".join(lines)
+
+
 def parse_weeks(seasons: list[int], spec: str) -> list[tuple[int, int]]:
     lo, hi = (int(x) for x in spec.split("-"))
     return [(s, w) for s in seasons for w in range(lo, hi + 1)]
@@ -161,7 +203,7 @@ def main(argv=None):
     data.configure(cfg)
     if args.from_csv:
         bt = pd.read_csv(args.from_csv)
-        rep = report(bt) + "\n" + fit_calibration(bt, cfg)
+        rep = report(bt) + "\n" + fit_calibration(bt, cfg) + "\n" + fit_blend(bt, cfg)
         (cfg.output_dir / "backtest_report.txt").write_text(rep)
         print(rep)
         return
@@ -197,7 +239,7 @@ def main(argv=None):
     bt = run(ctx, weeks, cfg)
     f = cfg.output_dir / f"backtest_{'_'.join(map(str, args.seasons))}.csv"
     bt.to_csv(f, index=False)
-    rep = report(bt) + "\n" + fit_calibration(bt, cfg)
+    rep = report(bt) + "\n" + fit_calibration(bt, cfg) + "\n" + fit_blend(bt, cfg)
     (cfg.output_dir / "backtest_report.txt").write_text(rep)
     print(f"\nWrote {f}\n\n{rep}")
 

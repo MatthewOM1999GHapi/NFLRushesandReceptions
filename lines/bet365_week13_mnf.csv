@@ -1,0 +1,20 @@
+player,team,market,line,over_odds,under_odds
+George Pickens,DAL,receptions,5.5,2.22,1.6452
+CeeDee Lamb,DAL,receptions,7.5,2.15,1.6897
+Ryan Flournoy,DAL,receptions,2.5,1.9524,1.8
+Brevyn Spann-Ford,DAL,receptions,1.5,1.5556,2.4
+Jashaun Corbin,DAL,receptions,0.5,1.7692,2.0
+Javonte Williams,DAL,receptions,2.5,2.05,1.7407
+AJ Barner,SEA,receptions,2.5,1.5882,2.35
+Cooper Kupp,SEA,receptions,2.5,1.9524,1.8
+Jaxon Smith-Njigba,SEA,receptions,7.5,1.7692,2.0
+Tory Horton,SEA,receptions,0.5,1.7143,2.1
+Emanuel Wilson,SEA,receptions,0.5,2.0,1.7692
+Zach Charbonnet,SEA,receptions,2.5,2.5,1.5263
+Rashid Shaheed,SEA,receptions,2.5,2.3,1.6061
+Dak Prescott,DAL,rush_att,2.5,2.0,1.7692
+Jashaun Corbin,DAL,rush_att,3.5,2.0,1.7692
+Javonte Williams,DAL,rush_att,16.5,1.8696,1.8696
+Sam Darnold,SEA,rush_att,2.5,1.9524,1.8
+Emanuel Wilson,SEA,rush_att,5.5,1.7143,2.1
+Zach Charbonnet,SEA,rush_att,18.5,1.8696,1.8696

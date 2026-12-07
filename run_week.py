@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import data  # noqa: E402
 from config import Config  # noqa: E402
 from model import calibration as calib  # noqa: E402
+from model.booms import boom_table  # noqa: E402
 from model.distributions import line_probs  # noqa: E402
 from model.pricing import price_line  # noqa: E402
 from model.project import Context, project_week  # noqa: E402
@@ -121,6 +122,15 @@ def main(argv=None):
     print(f"Wrote {f} ({len(out)} rows)")
 
     priced = out.dropna(subset=["edge"]) if "edge" in out else pd.DataFrame()
+    if not priced.empty:
+        booms = boom_table(priced, res.samples, calib.load(cfg.cache_dir / "calibration.json"))
+        bf = cfg.output_dir / f"week{args.week}_booms.csv"
+        booms.round(4).to_csv(bf, index=False)
+        print(f"Wrote {bf} ({len(booms)} rows)")
+        print("\nTop boom candidates (model vs main-line-implied chance of a big alt line; compare fair odds to bet365 alt price):")
+        for _, b in booms.head(args.top).iterrows():
+            print(f"  {b['player']:<24}{b['team']:>4} vs {b['opp']:<4}{b['market']:<11} main {b['main_line']:>4} "
+                  f"-> over {b['boom_line']:>4}: model {b['p_boom']:5.1%} vs book-implied {b['p_boom_mkt']:5.1%}  fair {b['fair_boom_odds']:.2f}  (mean {b['mean']:.1f})")
     if priced.empty:
         print(f"No priced lines (add {cfg.lines_dir / f'bet365_week{args.week}.csv'}). "
               "Top projections:")

@@ -87,9 +87,12 @@ def availability(shares: pd.DataFrame, team: str, inj_week: pd.DataFrame, report
 
 
 def healthy_scratch_rates(pg: pd.DataFrame, team_games: pd.DataFrame, inj: pd.DataFrame,
-                          team: str, n_games: int = 4) -> dict:
+                          team: str, n_games: int = 4, rosters: pd.DataFrame | None = None) -> dict:
     """Share of the team's last ``n_games`` (since the player joined) in which the player was
     inactive without appearing on that week's injury report (healthy scratch / coach's decision).
+
+    With ``rosters`` (weekly roster rows), weeks the player was on IR / reserve or the practice
+    squad do not count: those are not healthy scratches, and IR players are not on injury reports.
     """
     tg = team_games[team_games["team"] == team].sort_values(["season", "week"]).tail(n_games)
     if tg.empty:
@@ -101,9 +104,20 @@ def healthy_scratch_rates(pg: pd.DataFrame, team_games: pd.DataFrame, inj: pd.Da
         lambda g: (g["season"] * 100 + g["week"]).min(), include_groups=False)
     act = set(zip(active["player_id"], active["season"], active["week"]))
     listed = set(zip(inj["gsis_id"], inj["season"], inj["week"])) if len(inj) else set()
+    # nflverse lacks some teams' reports in some weeks: an absence that week is unexplained,
+    # not a healthy scratch, so only weeks with a report for this team count
+    reported = set(zip(inj.loc[inj["team"] == team, "season"], inj.loc[inj["team"] == team, "week"])) \
+        if len(inj) else set()
+    keys = [k for k in keys if k in reported]
+    on_active = None
+    if rosters is not None and len(rosters):
+        r = rosters[(rosters["team"] == team) & rosters["status"].isin(["ACT", "INA"])]
+        on_active = set(zip(r["gsis_id"], r["season"], r["week"]))
     out = {}
     for pid, f in first.items():
         games = [(s, w) for s, w in keys if s * 100 + w >= f]
+        if on_active is not None:
+            games = [(s, w) for s, w in games if (pid, s, w) in on_active or (pid, s, w) in act]
         if not games:
             continue
         scratched = sum((pid, s, w) not in act and (pid, s, w) not in listed for s, w in games)

@@ -88,13 +88,21 @@ class WeekResult:
     teams: pd.DataFrame
     roles: pd.DataFrame
     games: pd.DataFrame
+    # every player the model considered (incl. play_prob 0 and players dropped for tiny shares)
+    players: pd.DataFrame = field(default_factory=pd.DataFrame)
 
 
 def project_week(ctx: Context, season: int, week: int, live: bool = True,
-                 game_ids: list[str] | None = None) -> WeekResult:
+                 game_ids: list[str] | None = None, include_played: bool = False,
+                 overrides: pd.DataFrame | None = None) -> WeekResult:
+    """include_played: also project games of this week that are already final, from data before
+    the week only (replays a past week, e.g. to test the availability check).
+    overrides: availability overrides (player, team, play_prob); default lines/overrides_week{N}.csv.
+    """
     cfg = ctx.cfg
     sched_w = ctx.sched[(ctx.sched["season"] == season) & (ctx.sched["week"] == week)]
-    same_week_done = set(sched_w.loc[sched_w["result"].notna(), "game_id"]) if live else set()
+    same_week_done = (set(sched_w.loc[sched_w["result"].notna(), "game_id"])
+                      if live and not include_played else set())
     games = sched_w[~sched_w["game_id"].isin(same_week_done)] if live else sched_w
     if game_ids:
         games = games[games["game_id"].isin(game_ids)]
@@ -125,13 +133,14 @@ def project_week(ctx: Context, season: int, week: int, live: bool = True,
     ros = ctx.rosters[ctx.rosters["season"] == season]
     ros_w = ros[ros["week"] <= week]
     roster_latest = ros_w[ros_w["week"] == ros_w["week"].max()] if len(ros_w) else ros
-    overrides = inj_mod.load_overrides(cfg.lines_dir, week)
+    if overrides is None:
+        overrides = inj_mod.load_overrides(cfg.lines_dir, week)
 
     disp = load_dispersion(cfg.cache_dir / "dispersion.json")
     alpha_c = disp.get("alpha_carries", cfg.alpha_carries)
     alpha_t = disp.get("alpha_targets", cfg.alpha_targets)
 
-    rows, samples, team_rows, role_rows = [], {}, [], []
+    rows, samples, team_rows, role_rows, avail_log = [], {}, [], [], []
     for gi, g in enumerate(games.itertuples(index=False)):
         g = pd.Series(g._asdict())
         tis = {}
@@ -141,7 +150,8 @@ def project_week(ctx: Context, season: int, week: int, live: bool = True,
             spec.drivers["matchup_score"] = round(mu.get("score", 0.0), 3)
             ti, roles = _team_inputs(team, opp, spec, ctx, p_r, pg_r, tg_r, cfg, ratios, catch, cpoe,
                                      pressure, inj_week, report_week, week, roster_latest, overrides,
-                                     sm, lg_qb_share, alpha_c, alpha_t, qb_fracs)
+                                     sm, lg_qb_share, alpha_c, alpha_t, qb_fracs,
+                                     avail_log)
             tis[team] = ti
             role_rows.append(roles.assign(team=team))
         sim = simulate_game(tis[g.home_team], tis[g.away_team], sm, cfg.n_sims, cfg.seed + gi,
@@ -179,7 +189,8 @@ def project_week(ctx: Context, season: int, week: int, live: bool = True,
     proj = pd.DataFrame(rows)
     teams = pd.DataFrame(team_rows)
     roles = pd.concat(role_rows, ignore_index=True) if role_rows else pd.DataFrame()
-    return WeekResult(proj, samples, teams, roles, games)
+    players = pd.concat(avail_log, ignore_index=True) if avail_log else pd.DataFrame()
+    return WeekResult(proj, samples, teams, roles, games, players)
 
 
 def _starter_rush_fractions(pg: pd.DataFrame) -> tuple[float, float]:
@@ -207,9 +218,9 @@ def _league_qb_designed_share(pg: pd.DataFrame) -> float:
 
 def _team_inputs(team, opp, spec, ctx, p_r, pg_r, tg_r, cfg, ratios, catch, cpoe, pressure, inj_week,
                  report_week, week, roster_latest, overrides, sm, lg_qb_share, alpha_c, alpha_t,
-                 qb_fracs=(1.0, 1.0)):
+                 qb_fracs=(1.0, 1.0), avail_log: list | None = None):
     sh = player_shares(pg_r, tg_r, team, cfg, ratios, ctx.playcallers.get(team))
-    scratch = inj_mod.healthy_scratch_rates(pg_r, tg_r, ctx.inj, team)
+    scratch = inj_mod.healthy_scratch_rates(pg_r, tg_r, ctx.inj, team, rosters=ctx.rosters)
     avail = inj_mod.availability(sh, team, inj_week, report_week, week, roster_latest, ctx.depth,
                                  overrides, cfg, scratch)
     sh["play_prob"] = sh["player_id"].map(avail).fillna(0.0)
@@ -239,6 +250,9 @@ def _team_inputs(team, opp, spec, ctx, p_r, pg_r, tg_r, cfg, ratios, catch, cpoe
         for col in ["carry_share"] + [f"carry_share_{s}" for s in STATES]:
             sh.at[qi, col] = (n_db * sh.at[qi, col] + k * lg_qb_share) / (n_db + k)
     sh.loc[is_qb, [f"target_share_{s}" for s in STATES] + ["target_share"]] = 0.0
+    if avail_log is not None:
+        log = sh[["player_id", "name", "position", "play_prob", "carry_share", "target_share"]].copy()
+        avail_log.append(log.assign(team=team, opp=opp, is_starting_qb=log["player_id"].eq(qb)))
 
     # keep players that matter
     keep = (sh["carry_share"] > 0.003) | (sh["target_share"] > 0.003) | sh["player_id"].eq(qb)

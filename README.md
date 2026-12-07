@@ -17,7 +17,16 @@ Weekly workflow:
 2. Optional: `lines/overrides_week{N}.csv` (`player,team,play_prob`) for late scratches or confirmed actives.
 3. `python run_week.py --week N [--refresh]` (`--refresh` re-downloads current-season data; the
    cache otherwise expires after 12 h).
-4. Read `output/week{N}_projections.csv` and the console list of top edges with their drivers.
+4. Read the **availability check** first (console + `output/week{N}_availability.csv`): lined
+   players the model has out / questionable / not projected, and projected starters with no line,
+   with game status and practice participation. Suggested overrides go to
+   `output/week{N}_overrides_suggested.csv`; `--trust-book` re-projects with them (your own
+   overrides file still wins).
+5. Read `output/week{N}_projections.csv` and the console list of top edges with their drivers.
+
+Lines in `bet365_week{N}.csv` and any `bet365_week{N}_<suffix>.csv` (e.g. `_mnf`) are combined;
+`_close` files are only used by the grader. `--include-played` replays a past week from pre-week
+data (the depth chart is still today's snapshot).
 
 Other outputs: `output/week{N}_teams.csv` (team volume, script, PROE, pace, QB scramble inputs,
 matchup multiplier) and `output/week{N}_rb_roles.csv` (RB situational splits, screens, drive rotation).

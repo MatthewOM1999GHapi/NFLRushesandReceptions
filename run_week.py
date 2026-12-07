@@ -19,6 +19,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import data  # noqa: E402
 from config import Config  # noqa: E402
+from features import injuries as inj_mod  # noqa: E402
+from model import availability_check as avc  # noqa: E402
 from model import calibration as calib  # noqa: E402
 from model.booms import boom_table  # noqa: E402
 from model.distributions import line_probs  # noqa: E402
@@ -80,6 +82,34 @@ def drivers_text(r: pd.Series, teams: pd.DataFrame) -> str:
     return "; ".join(parts)
 
 
+def availability_step(ctx: Context, res, lines: pd.DataFrame, cfg: Config, args):
+    """Compare the model's availability with the book's lines; optionally re-project."""
+    if lines.empty:
+        return res
+    info = avc.injury_info(ctx.inj, args.season, args.week)
+    ros = ctx.rosters[(ctx.rosters["season"] == args.season) & (ctx.rosters["week"] <= args.week)]
+    flags, sugg = avc.check(res.players, res.projections, lines, info, ros)
+    f = cfg.output_dir / f"week{args.week}_availability.csv"
+    flags.to_csv(f, index=False)
+    if flags.empty:
+        print("\nAvailability check: model and book agree on who plays.")
+        return res
+    print(f"\nAvailability check ({len(flags)} flags, written to {f}):")
+    print("\n".join(avc.format_flags(flags)))
+    if sugg.empty:
+        return res
+    sf = cfg.output_dir / f"week{args.week}_overrides_suggested.csv"
+    sugg.to_csv(sf, index=False)
+    if not args.trust_book:
+        print(f"Suggested overrides in {sf}: copy rows to {cfg.lines_dir / f'overrides_week{args.week}.csv'}"
+              " or rerun with --trust-book.")
+        return res
+    merged = avc.merge_overrides(inj_mod.load_overrides(cfg.lines_dir, args.week), sugg)
+    print(f"--trust-book: re-projecting with {len(sugg)} suggested overrides ...", flush=True)
+    return project_week(ctx, args.season, args.week, live=True, include_played=args.include_played,
+                        overrides=merged)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--week", type=int, required=True)
@@ -88,12 +118,20 @@ def main(argv=None):
     ap.add_argument("--sims", type=int, default=Config.n_sims)
     ap.add_argument("--book", default="bet365_csv", help="odds source name")
     ap.add_argument("--lines", type=Path, default=None, help="explicit lines CSV path")
+    ap.add_argument("--lines-dir", type=Path, default=None, help="folder with lines / overrides CSVs")
     ap.add_argument("--no-kneels", action="store_true", help="exclude kneel-downs from QB rush props")
     ap.add_argument("--top", type=int, default=15)
+    ap.add_argument("--trust-book", action="store_true",
+                    help="re-project with the availability check's suggested overrides (a lined "
+                         "player the model has out is set active; your overrides file still wins)")
+    ap.add_argument("--include-played", action="store_true",
+                    help="also project games already played this week, from pre-week data (replay)")
     args = ap.parse_args(argv)
 
     cfg = Config(season=args.season, n_sims=args.sims,
                  kneels_count_for_prop=not args.no_kneels)
+    if args.lines_dir:
+        cfg.lines_dir = args.lines_dir
     data.configure(cfg, refresh=args.refresh)
     cfg.output_dir.mkdir(parents=True, exist_ok=True)
     seasons = sorted(set(cfg.history_seasons) | {args.season - 1, args.season})
@@ -101,10 +139,11 @@ def main(argv=None):
     print(f"Loading data for {seasons} ...", flush=True)
     ctx = Context.load(cfg, seasons, live=True)
     print(f"Projecting {args.season} week {args.week} ({cfg.n_sims} sims/game) ...", flush=True)
-    res = project_week(ctx, args.season, args.week, live=True)
+    res = project_week(ctx, args.season, args.week, live=True, include_played=args.include_played)
 
     src = get_source(args.book, lines_dir=cfg.lines_dir, path=args.lines)
     lines = src.get_lines(args.season, args.week)
+    res = availability_step(ctx, res, lines, cfg, args)
     out = price_week(res, lines, cfg)
 
     cols = ["player", "position", "team", "opp", "market", "mean", "median", "p10", "p90", "sd",

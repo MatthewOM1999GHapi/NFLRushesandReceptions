@@ -134,7 +134,9 @@ def project_week(ctx: Context, season: int, week: int, live: bool = True,
     inj_week, report_week = inj_mod.injury_status(ctx.inj, season, week)
     ros = ctx.rosters[ctx.rosters["season"] == season]
     ros_w = ros[ros["week"] <= week]
-    roster_latest = ros_w[ros_w["week"] == ros_w["week"].max()] if len(ros_w) else ros
+    # each team's latest roster week: a team on bye has no rows for the league's latest week
+    roster_latest = (ros_w[ros_w["week"] == ros_w.groupby("team")["week"].transform("max")]
+                     if len(ros_w) else ros).sort_values("week")   # a player's last row = newest
     if overrides is None:
         overrides = inj_mod.load_overrides(cfg.lines_dir, week)
 

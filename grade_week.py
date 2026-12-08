@@ -166,6 +166,8 @@ def report(b: pd.DataFrame) -> str:
         sections.insert(1, ("Card (blended bets)", "card"))
     for title, by in sections:
         s = summarize(b, by)
+        if s.empty:
+            continue
         if by == "card":
             s = s[s["group"] == True]  # noqa: E712
             s["group"] = "card"
@@ -182,7 +184,7 @@ def report(b: pd.DataFrame) -> str:
                    f"(n={b['clv'].notna().sum()})")
     pend = b[b["result"] == "pending"]
     if len(pend):
-        out.append(f"Pending, game not played yet ({len(pend)}): rerun after it to grade "
+        out.append(f"Pending, no box score in nflverse yet ({len(pend)}): rerun later to grade "
                    + ", ".join(sorted(set(pend["team"]))))
     voids = b[b["result"] == "void"]
     if len(voids):

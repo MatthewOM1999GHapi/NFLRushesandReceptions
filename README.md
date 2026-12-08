@@ -26,6 +26,13 @@ Weekly workflow:
    minus no-bet lines whose projection leans on a >= 15-pt availability-driven share swing.
    `output/week{N}_projections.csv` has every line (`card` column, `p_over_model` before blending).
    A priced snapshot is kept in `bets/week{N}_priced.csv` (tracked) for grading.
+   **Game scripts:** `--scenarios` splits the same simulations by final margin (home blowout /
+   close / away blowout, `--blowout 14` points) and prices every line per script, written to
+   `output/week{N}_scenarios.csv`, with the most script-dependent lines listed. `--view SEA=win`
+   (or `=close`, `=lose`; repeatable) prices one game under your read of it. Script prices start
+   from the main card's blended number and move it by the model's script effect; no-bet lines stay
+   out. They are a bet on your view of the game (the book prices all scripts at once), not the
+   model's edge, so keep them apart from the card.
 6. After the games: `python grade_week.py --week N` grades the snapshot (1u on the model's side):
    record, P/L, ROI by market, side, EV tier, line size and card, MAE line vs model; appends to
    `bets/season_log.csv`. For closing-line value, save the lines just before kickoff as

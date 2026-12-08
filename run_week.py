@@ -24,6 +24,7 @@ from features import injuries as inj_mod  # noqa: E402
 from model import availability_check as avc  # noqa: E402
 from model import blend as mblend  # noqa: E402
 from model import calibration as calib  # noqa: E402
+from model import scenarios as scn  # noqa: E402
 from model.booms import boom_table  # noqa: E402
 from model.distributions import line_probs  # noqa: E402
 from model.pricing import no_vig, price_line  # noqa: E402
@@ -172,6 +173,15 @@ def main(argv=None):
     ap.add_argument("--trust-book", action="store_true",
                     help="re-project with the availability check's suggested overrides (a lined "
                          "player the model has out is set active; your overrides file still wins)")
+    ap.add_argument("--scenarios", action="store_true",
+                    help="also price every line per game script: home blowout / close / away blowout")
+    ap.add_argument("--view", action="append", default=[], metavar="TEAM=win|close|lose",
+                    help="your read of a game, e.g. --view SEA=win (SEA by blowout+), --view DAL=close; "
+                         "repeatable; implies --scenarios")
+    ap.add_argument("--blowout", type=float, default=14.0,
+                    help="points that make a blowout for --scenarios (default 14)")
+    ap.add_argument("--script-min-ev", type=float, default=0.05,
+                    help="EV shown per script with --scenarios / --view (default 5%%)")
     ap.add_argument("--include-played", action="store_true",
                     help="also project games already played this week, from pre-week data (replay)")
     args = ap.parse_args(argv)
@@ -254,7 +264,61 @@ def main(argv=None):
               f" | blend {side_p / dec:.1%} (model {model_p:.1%}, no-vig {nv:.1%}) | EV {r['ev']:+.1%},"
               f" kelly {r['kelly']:.2%} | mean {r['mean']:.1f} [p10 {r['p10']:.0f}, p90 {r['p90']:.0f}]")
         print(f"      drivers: {drivers_text(r, res.teams)}")
+    if args.scenarios or args.view:
+        scenario_report(res, priced, cfg, args)
     return out
+
+
+def scenario_report(res, priced: pd.DataFrame, cfg: Config, args) -> pd.DataFrame:
+    home = res.games.set_index("game_id")["home_team"]
+    swing = [share_swing(n, m) for n, m in zip(priced["inj_note"], priced["market"])]
+    p = priced.assign(is_home=priced["team"].values == priced["game_id"].map(home).values,
+                      no_bet=[x >= cfg.card_max_share_swing for x in swing])
+    cal = calib.load(cfg.cache_dir / "calibration.json")
+    tab = scn.scenario_table(p, res.samples, res.margins, cal, args.blowout)
+    f = cfg.output_dir / f"week{args.week}_scenarios.csv"
+    tab.round(4).to_csv(f, index=False)
+    t = args.blowout
+    print(f"\nGame scripts (blowout = {t:g}+ points; chances from the sims, centred on the spread):")
+    for g in scn.game_script_chances(res.margins, p, t).itertuples():
+        print(f"  {g.away} @ {g.home}: {g.home} by {t:g}+ {g.p_home_blowout:.0%} | within {t:g} "
+              f"{g.p_close:.0%} | {g.away} by {t:g}+ {g.p_away_blowout:.0%}")
+    print(f"\nIf you expect a script: lines with EV >= {args.script_min_ev:.0%} in it (main-card "
+          "blend, moved by the model's script effect; no-bet lines left out). A bet on your read of the "
+          "game, not the model's edge. Full table: " + str(f))
+    for v in args.view:
+        try:
+            gid, name, text = scn.parse_view(v, res.games, t)
+        except ValueError as e:
+            print(f"\n  --view {v}: {e}")
+            continue
+        g = tab[tab["game_id"] == gid]
+        chance = g[f"{name}_p_script"].iloc[0] if len(g) else float("nan")
+        best = scn.best_by_script(g, name, args.script_min_ev, len(g))
+        print(f"\n  Your view: {text} (the sims give it {chance:.0%}). {len(best)} lines with EV >= "
+              f"{args.script_min_ev:.0%} if it happens:")
+        for r in best.itertuples():
+            odds = r.over_odds if r.side == "over" else r.under_odds
+            print(f"    {r.player:<22}{r.team:>4} {r.market:<11}{r.side:<6}{r.line:>5} @ {odds:.2f}"
+                  f" | {r.p_side:5.1%}, EV {r.ev:+.0%} | mean {r.mean:.1f} (all scripts {r.mean_all:.1f})")
+    if args.view:
+        return tab
+    for name in scn.SCRIPTS:
+        best = scn.best_by_script(tab, name, args.script_min_ev, args.top)
+        print(f"\n  {scn.LABELS[name]}: {len(best)} lines")
+        for r in best.itertuples():
+            odds = r.over_odds if r.side == "over" else r.under_odds
+            print(f"    {r.player:<22}{r.team:>4} {r.market:<11}{r.side:<6}{r.line:>5} @ {odds:.2f}"
+                  f" | {r.p_side:5.1%}, EV {r.ev:+.0%} | mean {r.mean:.1f} (all scripts {r.mean_all:.1f})")
+    swing = tab.dropna(subset=["swing"]).head(min(args.top, 8))
+    if len(swing):
+        print("\n  Most script-dependent lines (model P(over) by script):")
+        for r in swing.itertuples():
+            ps = " / ".join("—" if pd.isna(getattr(r, f"{n}_p_model")) else f"{getattr(r, f'{n}_p_model'):.0%}"
+                            for n in scn.SCRIPTS)
+            print(f"    {r.player:<22}{r.team:>4} {r.market:<11}{r.line:>5}  over: home blowout / close / "
+                  f"away blowout = {ps}  (swing {r.swing:.0%})")
+    return tab
 
 
 if __name__ == "__main__":

@@ -88,6 +88,8 @@ class WeekResult:
     teams: pd.DataFrame
     roles: pd.DataFrame
     games: pd.DataFrame
+    # (player_id, market) -> simulated final margin from the HOME team's view, aligned with samples
+    margins: dict = field(default_factory=dict)
     # every player the model considered (incl. play_prob 0 and players dropped for tiny shares)
     players: pd.DataFrame = field(default_factory=pd.DataFrame)
 
@@ -140,7 +142,7 @@ def project_week(ctx: Context, season: int, week: int, live: bool = True,
     alpha_c = disp.get("alpha_carries", cfg.alpha_carries)
     alpha_t = disp.get("alpha_targets", cfg.alpha_targets)
 
-    rows, samples, team_rows, role_rows, avail_log = [], {}, [], [], []
+    rows, samples, margins, team_rows, role_rows, avail_log = [], {}, {}, [], [], []
     for gi, g in enumerate(games.itertuples(index=False)):
         g = pd.Series(g._asdict())
         tis = {}
@@ -177,6 +179,7 @@ def project_week(ctx: Context, season: int, week: int, live: bool = True,
                     if pl.play_prob == 0:
                         continue
                     samples[(pl.player_id, market)] = arr
+                    margins[(pl.player_id, market)] = sim["margin"][act].astype(np.float32)
                     rows.append({
                         "game_id": g.game_id, "player_id": pl.player_id, "player": pl.name,
                         "position": pl.position, "team": team, "opp": opp, "market": market,
@@ -190,7 +193,7 @@ def project_week(ctx: Context, season: int, week: int, live: bool = True,
     teams = pd.DataFrame(team_rows)
     roles = pd.concat(role_rows, ignore_index=True) if role_rows else pd.DataFrame()
     players = pd.concat(avail_log, ignore_index=True) if avail_log else pd.DataFrame()
-    return WeekResult(proj, samples, teams, roles, games, players)
+    return WeekResult(proj, samples, teams, roles, games, margins, players)
 
 
 def _starter_rush_fractions(pg: pd.DataFrame) -> tuple[float, float]:

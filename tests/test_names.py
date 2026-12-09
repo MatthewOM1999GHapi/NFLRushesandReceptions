@@ -38,3 +38,12 @@ def test_validate_rejects_american_odds_and_bad_market():
         validate(good.assign(over_odds=-110), "t")
     with pytest.raises(ValueError):
         validate(good.assign(market="rush_yds"), "t")
+
+
+def test_match_players_traded_player_in_several_pools():
+    import pandas as pd
+    from odds.names import match_players
+    players = pd.DataFrame([("d1", "Andy Dalton", "CAR"), ("d1", "Andy Dalton", "PHI"),
+                            ("d1", "Andy Dalton", "ATL")], columns=["player_id", "name", "team"])
+    lines = pd.DataFrame([("Andy Dalton", "ATL", "rush_att", 1.5)], columns=["player", "team", "market", "line"])
+    assert match_players(lines, players)["player_id"].iloc[0] == "d1"

@@ -72,6 +72,7 @@ def check(players: pd.DataFrame, proj: pd.DataFrame, lines: pd.DataFrame, inj_in
     pool = players.sort_values("play_prob", ascending=False).drop_duplicates(["player_id", "team"])
     m = match_players(lines, pool[["player_id", "name", "team"]])
     pp = pool.drop_duplicates("player_id").set_index("player_id")
+    ppt = pool.set_index(["player_id", "team"])["play_prob"]   # this team's row for a traded player
     mean = proj.set_index(["player_id", "market"])["mean"].to_dict() if len(proj) else {}
     info = inj_info.set_index("gsis_id") if len(inj_info) else pd.DataFrame()
     inj_by_name = ({(normalize_name(r.full_name), r.team): r.Index for r in info.itertuples()}
@@ -100,7 +101,7 @@ def check(players: pd.DataFrame, proj: pd.DataFrame, lines: pd.DataFrame, inj_in
             rows.append({**base, "kind": "line_not_projected", "model_play_prob": None,
                          "model_mean": None, "note": note})
             continue
-        p = float(pp.loc[pid, "play_prob"])
+        p = float(ppt.get((pid, r.team), pp.loc[pid, "play_prob"]))
         mu = mean.get((pid, r.market))
         if p < 0.5:
             kind = "line_model_out" if p == 0 else "line_model_doubtful"

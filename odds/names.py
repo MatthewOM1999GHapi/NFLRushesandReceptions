@@ -32,7 +32,8 @@ def match_players(lines: pd.DataFrame, players: pd.DataFrame) -> pd.DataFrame:
     players: candidate projections with columns player_id, name, team.
     Exact normalised name + team first; then last name + first initial + team.
     """
-    cand = players[["player_id", "name", "team"]].drop_duplicates("player_id").copy()
+    # a player can be in several teams' pools (traded / re-signed): keep one row per team
+    cand = players[["player_id", "name", "team"]].drop_duplicates(["player_id", "team"]).copy()
     cand["key"] = cand["name"].map(normalize_name)
     cand["short"] = cand["key"].map(_short)
     out = lines.copy()

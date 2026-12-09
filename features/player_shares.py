@@ -134,6 +134,15 @@ def player_shares(pg: pd.DataFrame, team_games: pd.DataFrame, team: str, cfg: Co
     d = d[d["active"]]
     d["w"] = d["game_id"].map(wmap)
     d["ord"] = d["game_id"].map(tgm.set_index("game_id")["ord"])
+    d_all = d.copy()   # every active game: absences are measured against these
+    # QBs: rushing rates from starts only, when the QB has any in the window (a 10% relief
+    # cameo says little about how much he runs as the starter)
+    if cfg.qb_starts_only:
+        is_qb = d["position"].eq("QB")
+        start = (d["offense_pct"].fillna(0) >= cfg.qb_start_snap_pct) | (d["dropbacks"] >= cfg.qb_start_dropbacks)
+        has_start = d[is_qb & start].groupby("player_id").size()
+        drop = is_qb & ~start & d["player_id"].isin(has_start.index)
+        d = d[~drop]
     # QBs: longer memory (designed-run / scramble rates are stable)
     is_qb = d["position"].eq("QB")
     season_f = np.where(d["season"] < cfg.season, cfg.prior_season_weight, 1.0)
@@ -164,11 +173,24 @@ def player_shares(pg: pd.DataFrame, team_games: pd.DataFrame, team: str, cfg: Co
                 row[f"{kind}_share_{s}"] = (ns + ks * overall) / (dsn + ks)
             last = g.sort_values("ord").iloc[0]
             row[f"{kind}_share_last"] = float(last[num] / last[den]) if last[den] else 0.0
+            if cfg.role_recent_weight > 0 and pos != "QB":
+                rec = g.sort_values("ord").head(cfg.role_recent_games)
+                rden = float(rec[den].sum())
+                if rden >= cfg.role_recent_min_den:
+                    recent = float(rec[num].sum()) / rden
+                    if abs(recent - overall) >= cfg.role_change_min:
+                        new = overall + cfg.role_recent_weight * (recent - overall)
+                        f = new / overall if overall > 0 else 1.0
+                        row[f"{kind}_share"] = new
+                        for s in STATES:
+                            row[f"{kind}_share_{s}"] = min(0.95, row[f"{kind}_share_{s}"] * f) if overall > 0 else new
+                        row[f"{kind}_role_change"] = round(recent - overall, 3)
         # absence fraction in the team window since the player's first game with the team
-        first_key = (g["season"] * 100 + g["week"]).min()
+        ga = d_all[d_all["player_id"] == pid]
+        first_key = (ga["season"] * 100 + ga["week"]).min()
         span = win[(win["season"] * 100 + win["week"]) >= first_key]
         if len(span):
-            missed = ~span["game_id"].isin(set(g["game_id"]))
+            missed = ~span["game_id"].isin(set(ga["game_id"]))
             row["absent_frac"] = float(span.loc[missed, "w"].sum() / span["w"].sum())
             row["missed_last"] = bool(missed[span["ord"] == span["ord"].min()].any())
         else:

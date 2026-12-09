@@ -111,3 +111,40 @@ def test_redistribution_conserves_share_in_simulation():
     assert c.sum(axis=1) == pytest.approx(runs)
     share_b = c[:, 1].sum() / runs.sum()
     assert share_b == pytest.approx(0.3 + 0.6 * 0.75, abs=0.01)
+
+
+def test_qb_rushing_from_starts_only():
+    # QB "q" started g5-g6 (8 designed runs each) after four relief cameos (0 runs, 10% snaps)
+    rows = []
+    for w in range(1, 7):
+        start = w >= 5
+        rows += [{"game_id": f"g{w}", "week": w, "player_id": "q", "name": "Q", "position": "QB",
+                  "carries_d": 8 if start else 0, "team_dr": 25, "offense_pct": 1.0 if start else 0.1,
+                  "dropbacks": 30 if start else 2}]
+    pg = _pg(rows)
+    ratios = {"carry": {}, "target": {}}
+    on = player_shares(pg, _tg(6), "AAA", Config(shrink_share_games=0.0), ratios).set_index("player_id")
+    off = player_shares(pg, _tg(6), "AAA", Config(shrink_share_games=0.0, qb_starts_only=False),
+                        ratios).set_index("player_id")
+    assert on.loc["q", "carry_share"] == pytest.approx(8 / 25)
+    assert off.loc["q", "carry_share"] < 0.25
+    assert on.loc["q", "snap_share"] == pytest.approx(1.0)
+    assert on.loc["q", "absent_frac"] == pytest.approx(0.0)   # cameo games still count as active
+
+
+def test_recent_role_change_moves_share():
+    # back "a": 30% of carries for six games, then 70% in the last two
+    rows = []
+    for w in range(1, 9):
+        n = 17 if w >= 7 else 7
+        rows += [{"game_id": f"g{w}", "week": w, "player_id": "a", "name": "A", "carries_d": n, "team_dr": 25},
+                 {"game_id": f"g{w}", "week": w, "player_id": "b", "name": "B", "carries_d": 24 - n, "team_dr": 25}]
+    pg = _pg(rows)
+    ratios = {"carry": {}, "target": {}}
+    base = player_shares(pg, _tg(8), "AAA", Config(shrink_share_games=0.0), ratios).set_index("player_id")
+    rf = player_shares(pg, _tg(8), "AAA", Config(shrink_share_games=0.0, role_recent_weight=0.5),
+                       ratios).set_index("player_id")
+    gap = 17 / 25 - base.loc["a", "carry_share"]
+    assert rf.loc["a", "carry_share"] == pytest.approx(base.loc["a", "carry_share"] + 0.5 * gap)
+    assert rf.loc["b", "carry_share"] < base.loc["b", "carry_share"]
+    assert rf.loc["a", "carry_share_close"] == pytest.approx(rf.loc["a", "carry_share"])

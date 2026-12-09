@@ -27,6 +27,16 @@ class Config:
     qb_half_life_games: float = 8.0        # QB rushing rates are stable -> longer memory
     qb_max_games: int = 17
     prior_season_weight: float = 0.35      # weight of last season's games relative to a current-season game
+    # QB rushing / scramble rates from starts only (relief and mop-up cameos left out)
+    qb_starts_only: bool = True
+    qb_start_snap_pct: float = 0.5         # a start: >= this share of offensive snaps ...
+    qb_start_dropbacks: int = 15           # ... or at least this many dropbacks (snap data missing)
+    # recent form: when a player's share over his last few games has moved clearly away from the
+    # recency-weighted share, move part of the way toward it (role changes show up faster)
+    role_recent_games: int = 2
+    role_change_min: float = 0.10          # absolute share gap that counts as a role change
+    role_recent_weight: float = 0.0        # fraction of the gap closed (0 = off)
+    role_recent_min_den: float = 20.0      # min team designed runs / targets in those games
 
     shrink_team_plays: float = 6.0         # pseudo-games toward league mean (pace)
     shrink_team_proe: float = 250.0        # pseudo-plays toward 0 PROE (neutral plays)

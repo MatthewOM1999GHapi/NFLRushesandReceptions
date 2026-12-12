@@ -1,30 +1,5 @@
-# bet365 week 14, from app screenshots 8 Dec 2026 (fractional odds converted to decimal); MIN@NE (TNF) prices updated from screenshots 10 Dec 2026; Sat 12 Dec screenshots replace TEN/DET, TB/BAL, NO/CAR, KC/CIN, IND/PHI lines and HOU/WAS rush lines; Sat 12 Dec batch 2 replaces HOU/WAS receptions, DEN/NYJ, ATL/CLE lines and adds CHI/MIA
+# bet365 week 14, from app screenshots 8 Dec 2026 (fractional odds converted to decimal); MIN@NE (TNF) prices updated from screenshots 10 Dec 2026; Sat 12 Dec screenshots replace TEN/DET, TB/BAL, NO/CAR, KC/CIN, IND/PHI lines and HOU/WAS rush lines; Sat 12 Dec batch 2 replaces HOU/WAS receptions, DEN/NYJ, ATL/CLE lines and adds CHI/MIA; Sat 12 Dec batch 3 replaces LAC/LV and LA/SF lines and adds NYG/SEA, BUF/GB, PIT/JAX
 player,team,market,line,over_odds,under_odds
-Kyren Williams,LA,rush_att,7.5,1.9091,1.8333
-Matthew Stafford,LA,rush_att,1.5,2.05,1.7407
-Blake Corum,LA,rush_att,18.5,2.0,1.7692
-Kaelon Black,SF,rush_att,6.5,1.9091,1.8333
-Brock Purdy,SF,rush_att,3.5,1.6897,2.15
-Christian McCaffrey,SF,rush_att,14.5,1.8333,1.9091
-Kyren Williams,LA,receptions,2.5,1.8696,1.8696
-Colby Parkinson,LA,receptions,2.5,1.6897,2.15
-Konata Mumpfield,LA,receptions,3.5,1.625,2.25
-Tyler Higbee,LA,receptions,2.5,1.7143,2.1
-Blake Corum,LA,receptions,2.5,1.9091,1.8333
-Kaelon Black,SF,receptions,0.5,2.0,1.7692
-George Kittle,SF,receptions,3.5,1.7143,2.1
-Mike Evans,SF,receptions,3.5,1.6897,2.15
-Christian McCaffrey,SF,receptions,3.5,1.6061,2.3
-Justin Herbert,LAC,rush_att,5.5,2.1,1.7143
-Omarion Hampton,LAC,rush_att,16.5,2.0,1.7692
-Ashton Jeanty,LV,rush_att,15.5,2.05,1.7407
-Mike Washington Jr.,LV,rush_att,8.5,1.7143,2.1
-Fernando Mendoza,LV,rush_att,4.5,1.6667,2.2
-Ladd McConkey,LAC,receptions,3.5,1.6667,2.2
-Omarion Hampton,LAC,receptions,1.5,2.25,1.625
-Ashton Jeanty,LV,receptions,3.5,1.8696,1.8696
-Mike Washington Jr.,LV,receptions,0.5,2.0,1.7692
-Brock Bowers,LV,receptions,4.5,1.7692,2.0
 Jordan Mason,MIN,receptions,0.5,1.5882,2.35
 Jordan Addison,MIN,receptions,3.5,2.2,1.6667
 Aaron Jones,MIN,receptions,1.5,1.7143,2.1
@@ -229,3 +204,106 @@ Jerry Jeudy,CLE,receptions,1.5,1.9091,1.8333
 Harold Fannin Jr.,CLE,receptions,3.5,1.6897,2.15
 KC Concepcion,CLE,receptions,3.5,1.8333,1.9091
 Dylan Sampson,CLE,receptions,2.5,1.7143,2.1
+Germie Bernard,PIT,receptions,2.5,2.0,1.7692
+Pat Freiermuth,PIT,receptions,2.5,2.1,1.7143
+Darnell Washington,PIT,receptions,1.5,2.25,1.625
+DK Metcalf,PIT,receptions,3.5,2.1,1.7143
+Michael Pittman Jr.,PIT,receptions,1.5,2.05,1.7407
+Jaylen Warren,PIT,receptions,2.5,1.8,1.9524
+Rico Dowdle,PIT,receptions,1.5,1.8,1.9524
+Brenton Strange,JAX,receptions,3.5,2.25,1.625
+Parker Washington,JAX,receptions,4.5,1.7692,2.0
+Brian Thomas Jr.,JAX,receptions,1.5,2.2,1.6667
+Travis Hunter,JAX,receptions,1.5,2.45,1.5405
+Jakobi Meyers,JAX,receptions,4.5,1.9091,1.8333
+Nate Boerkircher,JAX,receptions,0.5,1.5,2.55
+Josh Cameron,JAX,receptions,1.5,1.9091,1.8333
+Mason Rudolph,PIT,rush_att,2.5,1.9091,1.8333
+Jaylen Warren,PIT,rush_att,16.5,2.0,1.7692
+Rico Dowdle,PIT,rush_att,7.5,2.05,1.7407
+Trevor Lawrence,JAX,rush_att,3.5,1.9091,1.8333
+Ty Johnson,BUF,rush_att,0.5,1.5405,2.45
+James Cook,BUF,rush_att,20.5,1.8333,1.9091
+Josh Allen,BUF,rush_att,6.5,1.9091,1.8333
+Ray Davis,BUF,rush_att,1.5,1.8696,1.8696
+Kaleb Johnson,GB,rush_att,2.5,2.3,1.6061
+Josh Jacobs,GB,rush_att,16.5,2.0,1.7692
+Chris Brooks,GB,rush_att,2.5,2.4,1.5556
+Jordan Love,GB,rush_att,1.5,1.9091,1.8333
+Keon Coleman,BUF,receptions,1.5,2.0,1.7692
+Ty Johnson,BUF,receptions,2.5,2.4,1.5556
+Khalil Shakir,BUF,receptions,3.5,1.7692,2.0
+DJ Moore,BUF,receptions,4.5,2.2,1.6667
+Tyrell Shavers,BUF,receptions,0.5,1.7692,2.0
+Dawson Knox,BUF,receptions,1.5,2.15,1.6897
+James Cook,BUF,receptions,1.5,2.22,1.6452
+Dalton Kincaid,BUF,receptions,3.5,2.2,1.6667
+Ray Davis,BUF,receptions,0.5,3.6,1.2778
+Savion Williams,GB,receptions,1.5,1.8333,1.9091
+Bo Melton,GB,receptions,0.5,1.7143,2.1
+Tucker Kraft,GB,receptions,3.5,1.9091,1.8333
+Matthew Golden,GB,receptions,5.5,2.22,1.6452
+Josh Jacobs,GB,receptions,2.5,1.5556,2.4
+Chris Brooks,GB,receptions,1.5,2.0,1.7692
+Christian Watson,GB,receptions,4.5,1.8696,1.8696
+Tyrone Tracy Jr.,NYG,rush_att,3.5,1.9091,1.8333
+Cam Skattebo,NYG,rush_att,11.5,1.9091,1.8333
+Jameis Winston,NYG,rush_att,2.5,2.05,1.7407
+J.J. McCarthy,NYG,rush_att,3.5,1.9091,1.8333
+Zach Charbonnet,SEA,rush_att,17.5,1.8696,1.8696
+Emanuel Wilson,SEA,rush_att,5.5,1.8,1.9524
+Tyrone Tracy Jr.,NYG,receptions,1.5,2.55,1.5
+Cam Skattebo,NYG,receptions,1.5,1.8696,1.8696
+Malachi Fields,NYG,receptions,2.5,2.0,1.7692
+Darnell Mooney,NYG,receptions,1.5,2.05,1.7407
+Malik Nabers,NYG,receptions,5.5,1.8696,1.8696
+Isaiah Likely,NYG,receptions,4.5,1.9524,1.8
+Zach Charbonnet,SEA,receptions,2.5,2.3,1.6061
+Jaxon Smith-Njigba,SEA,receptions,6.5,1.7407,2.05
+Tory Horton,SEA,receptions,0.5,1.7143,2.1
+AJ Barner,SEA,receptions,2.5,1.6667,2.2
+Emanuel Wilson,SEA,receptions,0.5,1.8696,1.8696
+Cooper Kupp,SEA,receptions,2.5,2.45,1.5405
+Rashid Shaheed,SEA,receptions,1.5,1.6897,2.15
+Kyren Williams,LA,rush_att,6.5,1.7692,2.0
+Matthew Stafford,LA,rush_att,1.5,1.9524,1.8
+Xavier Smith,LA,rush_att,0.5,2.75,1.4348
+Blake Corum,LA,rush_att,18.5,1.9091,1.8333
+Kaelon Black,SF,rush_att,5.5,1.7407,2.05
+Brock Purdy,SF,rush_att,3.5,1.6897,2.15
+Christian McCaffrey,SF,rush_att,14.5,1.8696,1.8696
+Kyren Williams,LA,receptions,2.5,1.8696,1.8696
+Tutu Atwell,LA,receptions,0.5,1.6061,2.3
+Colby Parkinson,LA,receptions,3.5,2.25,1.625
+Konata Mumpfield,LA,receptions,3.5,1.6897,2.15
+Max Klare,LA,receptions,1.5,2.3,1.6061
+Xavier Smith,LA,receptions,0.5,1.5263,2.5
+Tyler Higbee,LA,receptions,2.5,1.7143,2.1
+CJ Daniels,LA,receptions,1.5,2.9,1.4
+Blake Corum,LA,receptions,2.5,1.8,1.9524
+Kaelon Black,SF,receptions,0.5,2.05,1.7407
+George Kittle,SF,receptions,3.5,1.7143,2.1
+Kyle Juszczyk,SF,receptions,0.5,1.625,2.25
+Mike Evans,SF,receptions,3.5,1.7143,2.1
+Christian McCaffrey,SF,receptions,4.5,2.3,1.6061
+Deebo Samuel,SF,receptions,2.5,1.6897,2.15
+Justin Herbert,LAC,rush_att,4.5,1.7143,2.1
+Keaton Mitchell,LAC,rush_att,3.5,1.8333,1.9091
+Omarion Hampton,LAC,rush_att,17.5,1.8696,1.8696
+Ashton Jeanty,LV,rush_att,12.5,1.7692,2.0
+Mike Washington Jr.,LV,rush_att,8.5,1.9524,1.8
+Fernando Mendoza,LV,rush_att,4.5,1.6897,2.15
+Tre Harris,LAC,receptions,2.5,1.6452,2.22
+Quentin Johnston,LAC,receptions,1.5,1.6897,2.15
+Charlie Kolar,LAC,receptions,0.5,1.4444,2.72
+David Njoku,LAC,receptions,2.5,1.9524,1.8
+Keaton Mitchell,LAC,receptions,1.5,1.5556,2.4
+Ladd McConkey,LAC,receptions,4.5,2.1,1.7143
+Omarion Hampton,LAC,receptions,1.5,2.15,1.6897
+Michael Mayer,LV,receptions,2.5,1.9091,1.8333
+Jack Bech,LV,receptions,1.5,1.8696,1.8696
+Ashton Jeanty,LV,receptions,3.5,1.9091,1.8333
+Tre Tucker,LV,receptions,2.5,1.8696,1.8696
+Mike Washington Jr.,LV,receptions,0.5,1.9524,1.8
+Brock Bowers,LV,receptions,5.5,1.9091,1.8333
+Jalen Nailor,LV,receptions,1.5,2.1,1.7143

@@ -1,4 +1,4 @@
-# bet365 week 14, from app screenshots 8 Dec 2026 (fractional odds converted to decimal); MIN@NE (TNF) prices updated from screenshots 10 Dec 2026; Sat 12 Dec screenshots replace TEN/DET, TB/BAL, NO/CAR, KC/CIN, IND/PHI lines and HOU/WAS rush lines
+# bet365 week 14, from app screenshots 8 Dec 2026 (fractional odds converted to decimal); MIN@NE (TNF) prices updated from screenshots 10 Dec 2026; Sat 12 Dec screenshots replace TEN/DET, TB/BAL, NO/CAR, KC/CIN, IND/PHI lines and HOU/WAS rush lines; Sat 12 Dec batch 2 replaces HOU/WAS receptions, DEN/NYJ, ATL/CLE lines and adds CHI/MIA
 player,team,market,line,over_odds,under_odds
 Kyren Williams,LA,rush_att,7.5,1.9091,1.8333
 Matthew Stafford,LA,rush_att,1.5,2.05,1.7407
@@ -25,39 +25,6 @@ Omarion Hampton,LAC,receptions,1.5,2.25,1.625
 Ashton Jeanty,LV,receptions,3.5,1.8696,1.8696
 Mike Washington Jr.,LV,receptions,0.5,2.0,1.7692
 Brock Bowers,LV,receptions,4.5,1.7692,2.0
-Nico Collins,HOU,receptions,4.5,1.8333,1.9091
-David Montgomery,HOU,receptions,2.5,2.1,1.7143
-Dalton Schultz,HOU,receptions,2.5,2.1,1.7143
-Marvin Harrison Jr.,HOU,receptions,2.5,1.6667,2.2
-Jacory Croskey-Merritt,WAS,receptions,1.5,1.8696,1.8696
-Austin Ekeler,WAS,receptions,2.5,2.4,1.5556
-Jonah Coleman,DEN,receptions,2.5,1.8696,1.8696
-Jaylen Waddle,DEN,receptions,3.5,2.25,1.625
-RJ Harvey,DEN,receptions,2.5,1.7143,2.1
-Garrett Wilson,NYJ,receptions,3.5,1.7692,2.0
-Breece Hall,NYJ,receptions,3.5,2.15,1.6897
-Kenyon Sadiq,NYJ,receptions,1.5,1.5882,2.35
-Braelon Allen,NYJ,receptions,1.5,2.35,1.5882
-Mason Taylor,NYJ,receptions,2.5,2.35,1.5882
-Jonah Coleman,DEN,rush_att,17.5,1.8,1.9524
-Bo Nix,DEN,rush_att,3.5,2.22,1.6452
-Jaylen Waddle,DEN,rush_att,0.5,2.0,1.7692
-RJ Harvey,DEN,rush_att,4.5,2.05,1.7407
-Breece Hall,NYJ,rush_att,10.5,1.8,1.9524
-Braelon Allen,NYJ,rush_att,11.5,1.9091,1.8333
-Geno Smith,NYJ,rush_att,1.5,1.6667,2.2
-Drake London,ATL,receptions,5.5,1.8696,1.8696
-Kyle Pitts,ATL,receptions,2.5,1.6897,2.15
-Bijan Robinson,ATL,receptions,3.5,1.6061,2.3
-Quinshon Judkins,CLE,receptions,1.5,1.8696,1.8696
-Harold Fannin Jr.,CLE,receptions,4.5,1.8333,1.9091
-KC Concepcion,CLE,receptions,3.5,1.7692,2.0
-Dylan Sampson,CLE,receptions,3.5,2.35,1.5882
-Andy Dalton,ATL,rush_att,1.5,1.9524,1.8
-Bijan Robinson,ATL,rush_att,20.5,1.9524,1.8
-Quinshon Judkins,CLE,rush_att,14.5,1.8696,1.8696
-Dylan Sampson,CLE,rush_att,4.5,1.6667,2.2
-Shedeur Sanders,CLE,rush_att,5.5,1.8696,1.8696
 Jordan Mason,MIN,receptions,0.5,1.5882,2.35
 Jordan Addison,MIN,receptions,3.5,2.2,1.6667
 Aaron Jones,MIN,receptions,1.5,1.7143,2.1
@@ -187,3 +154,78 @@ Jacory Croskey-Merritt,WAS,rush_att,14.5,1.8333,1.9091
 Rachaad White,WAS,rush_att,1.5,1.5,2.55
 Austin Ekeler,WAS,rush_att,3.5,1.6897,2.15
 Jayden Daniels,WAS,rush_att,5.5,2.05,1.7407
+Nico Collins,HOU,receptions,4.5,1.6897,2.15
+Tank Dell,HOU,receptions,2.5,1.7143,2.1
+Dalton Schultz,HOU,receptions,2.5,2.1,1.7143
+Marlin Klein,HOU,receptions,1.5,2.35,1.5882
+Marvin Harrison Jr.,HOU,receptions,2.5,1.8,1.9524
+Xavier Hutchinson,HOU,receptions,3.5,2.25,1.625
+Jacory Croskey-Merritt,WAS,receptions,1.5,1.7692,2.0
+Treylon Burks,WAS,receptions,2.5,2.2,1.6667
+Rachaad White,WAS,receptions,0.5,1.6667,2.2
+Austin Ekeler,WAS,receptions,2.5,2.35,1.5882
+Dyami Brown,WAS,receptions,1.5,2.25,1.625
+Brandon Aiyuk,WAS,receptions,1.5,2.15,1.6897
+Chigoziem Okonkwo,WAS,receptions,3.5,1.6452,2.22
+Stefon Diggs,WAS,receptions,4.5,1.6897,2.15
+Jonah Coleman,DEN,rush_att,17.5,1.8696,1.8696
+Bo Nix,DEN,rush_att,3.5,2.35,1.5882
+Jaylen Waddle,DEN,rush_att,0.5,1.9524,1.8
+RJ Harvey,DEN,rush_att,4.5,2.15,1.6897
+Breece Hall,NYJ,rush_att,11.5,1.9091,1.8333
+Braelon Allen,NYJ,rush_att,11.5,2.05,1.7407
+Geno Smith,NYJ,rush_att,1.5,1.625,2.25
+Pat Bryant,DEN,receptions,3.5,2.22,1.6452
+Jonah Coleman,DEN,receptions,2.5,2.22,1.6452
+Marvin Mims,DEN,receptions,0.5,1.5882,2.35
+Evan Engram,DEN,receptions,2.5,2.2,1.6667
+Courtland Sutton,DEN,receptions,2.5,2.1,1.7143
+Jaylen Waddle,DEN,receptions,3.5,2.0,1.7692
+Troy Franklin,DEN,receptions,0.5,1.7407,2.05
+Adam Trautman,DEN,receptions,0.5,1.6061,2.3
+RJ Harvey,DEN,receptions,3.5,2.2,1.6667
+Garrett Wilson,NYJ,receptions,4.5,1.9091,1.8333
+Breece Hall,NYJ,receptions,2.5,1.9524,1.8
+Kenyon Sadiq,NYJ,receptions,2.5,2.4,1.5556
+Omar Cooper Jr.,NYJ,receptions,2.5,1.8333,1.9091
+Braelon Allen,NYJ,receptions,1.5,2.15,1.6897
+Mason Taylor,NYJ,receptions,2.5,2.15,1.6897
+Adonai Mitchell,NYJ,receptions,2.5,1.8696,1.8696
+Caleb Williams,CHI,rush_att,3.5,1.8,1.9524
+Luther Burden III,CHI,rush_att,0.5,2.35,1.5882
+Kyle Monangai,CHI,rush_att,15.5,1.8696,1.8696
+D'Andre Swift,CHI,rush_att,13.5,2.05,1.7407
+Kaytron Allen,MIA,rush_att,8.5,2.2,1.6667
+Malik Willis,MIA,rush_att,4.5,1.8333,1.9091
+Jaylen Wright,MIA,rush_att,8.5,1.7407,2.05
+Sam Roush,CHI,receptions,1.5,1.7143,2.1
+Luther Burden III,CHI,receptions,4.5,1.8696,1.8696
+Kalif Raymond,CHI,receptions,2.5,1.9524,1.8
+Kyle Monangai,CHI,receptions,1.5,2.6,1.4762
+Stephen Carlson,CHI,receptions,1.5,1.9091,1.8333
+Rome Odunze,CHI,receptions,3.5,1.7692,2.0
+Zavion Thomas,CHI,receptions,1.5,1.7407,2.05
+D'Andre Swift,CHI,receptions,2.5,2.4,1.5556
+Kaytron Allen,MIA,receptions,1.5,2.15,1.6897
+Chris Bell,MIA,receptions,2.5,2.1,1.7143
+Jalen Tolbert,MIA,receptions,0.5,1.7143,2.1
+Greg Dulcich,MIA,receptions,2.5,1.7407,2.05
+Kevin Coleman Jr.,MIA,receptions,1.5,1.8696,1.8696
+Caleb Douglas,MIA,receptions,3.5,2.05,1.7407
+Jaylen Wright,MIA,receptions,1.5,1.9091,1.8333
+Andy Dalton,ATL,rush_att,1.5,2.0,1.7692
+Bijan Robinson,ATL,rush_att,21.5,1.9524,1.8
+Raheim Sanders,CLE,rush_att,8.5,1.9524,1.8
+Dylan Sampson,CLE,rush_att,13.5,1.8696,1.8696
+Shedeur Sanders,CLE,rush_att,5.5,1.7407,2.05
+Drake London,ATL,receptions,4.5,1.9091,1.8333
+Kyle Pitts,ATL,receptions,2.5,1.7407,2.05
+Zachariah Branch,ATL,receptions,1.5,2.3,1.6061
+Jahan Dotson,ATL,receptions,1.5,1.7407,2.05
+Bijan Robinson,ATL,receptions,3.5,1.7692,2.0
+Denzel Boston,CLE,receptions,2.5,1.8696,1.8696
+Raheim Sanders,CLE,receptions,0.5,1.4082,2.85
+Jerry Jeudy,CLE,receptions,1.5,1.9091,1.8333
+Harold Fannin Jr.,CLE,receptions,3.5,1.6897,2.15
+KC Concepcion,CLE,receptions,3.5,1.8333,1.9091
+Dylan Sampson,CLE,receptions,2.5,1.7143,2.1

@@ -1,6 +1,52 @@
-# Handoff notes (after week 13, 2026; items 1-3 done)
+# Handoff notes (mid week 14, 2026)
 
 Read this first in a new session. Work on branch `claude/week13-lines` (not merged to `main`).
+
+## Week 14 status (12 Dec 2026)
+
+- Lines: `lines/bet365_week14.csv` (140 Sunday/Monday lines from 8 Dec screenshots; MIN@NE rows
+  replaced with 10 Dec TNF prices). Snapshot `bets/week14_priced.csv` (last run 10 Dec with
+  Wednesday's injury report, `--refresh --trust-book --scenarios`).
+- TNF (MIN 10, NE 9) is in nflverse: `grade_week.py --week 14 --no-log` grades it, the rest pending.
+  Rated bets went 3-2 (+3.85 at 10 EUR stakes); the Vikings-win acca (Cousins O1.5 rush, DeVito U3.5
+  rush, Stevenson U14.5 rush) won. Raridon / Kyle Williams void (no stats yet).
+- To do before Sunday: re-run with Friday's injury report (`python run_week.py --week 14 --refresh
+  --trust-book --scenarios --top 20`), check QB starters (model now starts Tyler Shough over
+  Rattler at NO; Dalton vs Penix at ATL; Richardson, Mendoza, Sanders), refresh the report page.
+- After MNF: `grade_week.py --week 14` (logs to `bets/season_log.csv`), ask the user for closing
+  prices (`lines/bet365_week14_close.csv`) for CLV, refit the blend.
+- Manual drops I suggested on the Sunday card from game logs (model too low on new starters / role
+  changes): Mendoza U4.5, DeVito U3.5, Corum U18.5, Etienne U12.5.
+
+## How the user works
+
+- In Europe, bets on bet365, sends app screenshots with fractional odds and bet365's "Last 5".
+  Transcribe to `lines/bet365_week{N}.csv` (decimal = fraction + 1); a game-day file can be
+  `bet365_week{N}_<suffix>.csv`.
+- Wants reports as artifact pages (Data/dashboard type): week 14 card
+  https://claude.ai/artifact/XYKMtWN3S1CvC4hF1Uq2Lg, TNF rated lines
+  https://claude.ai/artifact/QMqKZP98FN8KBpPXwhw5uk. Generator scripts live in the session scratchpad
+  (rebuild from `output/week{N}_projections.csv` and `_scenarios.csv`).
+- Ratings used: Bet (blended EV >= 3%), Bet (caution) (model likes it, recent form or a known bias
+  disagrees), Lean (0-3%), Pass. Stakes 0.5-1% of bankroll; accas 0.25-0.5%, priced from the
+  sims' joint hit rate (legs in one game were ~independent) with a minimum Bet Builder price.
+- Asks for script reads ("if the Vikings blow them out", "assume X wins"): `--view TEAM=win|close|lose`
+  or condition the sims on the margin (`WeekResult.margins`).
+- Grades with 10 EUR stakes; likes per-line results with actuals.
+
+## Done in week 14
+
+- Game-script scenarios (`model/scenarios.py`, `--scenarios`, `--view`).
+- QB rushing from starts only (`qb_starts_only`, >= 50% snaps or >= 15 dropbacks). Backtest
+  2024-25: QBs it changes, bias -1.9 -> -1.2 carries; others unchanged. New starters are still
+  projected low (shrunk to a league-average starter); next step: shrink toward the QB's own
+  earlier starts.
+- Recent-form share weighting (`role_recent_weight`) built and tested at 0.33 / 0.5 / 0.7: no gain on
+  rush, worse on receptions. Left off (0).
+- Fixed: bye-week teams treated as absent; line matching for players in several teams' pools
+  (Dalton CAR/PHI/ATL).
+- Note: `backtest.run` / `project_week` read settings from `ctx.cfg`, not the cfg argument: set
+  `ctx.cfg` when comparing variants.
 
 ## Where things stand
 

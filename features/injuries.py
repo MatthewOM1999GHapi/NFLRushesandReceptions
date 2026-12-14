@@ -83,7 +83,7 @@ def availability(shares: pd.DataFrame, team: str, inj_week: pd.DataFrame, report
             pid = names.get(normalize_name(o["player"]))
             if pid is not None and pid in s.index:
                 s[pid] = float(o["play_prob"])
-            elif pid is None:
+            elif pid is None and "player_name" in depth.columns:
                 # not in the usage pool (e.g. a QB with no snaps for this team): match the depth
                 # chart, so the starting-QB pick sees the override
                 dd = depth[(depth["team"] == team) & depth["gsis_id"].notna()]

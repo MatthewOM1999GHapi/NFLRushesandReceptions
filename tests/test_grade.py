@@ -44,3 +44,19 @@ def test_clv_same_line_and_move():
     assert np.isclose(c.loc["A One", "clv"], 1.9 * nv_over - 1)
     assert c.loc["A One", "line_move"] == 0
     assert c.loc["B Two", "line_move"] == -1 and np.isnan(c.loc["B Two", "clv"])  # under, line went up
+
+
+def test_margin_and_by_one():
+    b = _bets()
+    b.loc[len(b)] = ("p7", "G Seven", "DEN", "rush_att", 15.5, 1.9, 1.9, "under")
+    stats = pd.DataFrame([("p1", "A One", "DEN", 15, 1, True), ("p2", "B Two", "DEN", 0, 5, True),
+                          ("p7", "G Seven", "DEN", 16, 0, True)],
+                         columns=["player_id", "name", "team", "rush_att", "receptions", "played"])
+    g = grade(attach_results(b, combine_results(stats, pd.DataFrame(columns=["player", "team", "offense_snaps"]))))
+    r = g.set_index("player")
+    assert r.loc["A One", "margin"] == 0.5 and r.loc["A One", "by_one"]          # over 14.5, got 15
+    assert r.loc["G Seven", "margin"] == -0.5 and r.loc["G Seven", "by_one"]     # under 15.5, got 16
+    assert r.loc["B Two", "margin"] == -1.5 and not r.loc["B Two", "by_one"]     # under 3.5, got 5
+    from grade_week import noise_report
+    txt = noise_report(g[g["result"].isin(["win", "loss"])].assign(p_side=0.55, ev=0.05))
+    assert "decided by one:   2 (1-1" in txt

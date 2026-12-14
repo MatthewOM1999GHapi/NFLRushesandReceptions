@@ -98,6 +98,9 @@ def grade(b: pd.DataFrame) -> pd.DataFrame:
     b["result"] = np.select([b["outcome"].isin(["void", "push", "pending"]), b["outcome"] == b["side"]],
                             [b["outcome"], "win"], "loss")
     b["units"] = np.select([b["result"] == "win", b["result"] == "loss"], [odds - 1.0, -1.0], 0.0)
+    # by how much the bet cleared (+) or missed (-) its line, in carries / catches
+    b["margin"] = np.where(b["side"] == "over", a - ln, ln - a)
+    b["by_one"] = b["result"].isin(["win", "loss"]) & ((a - ln).abs() <= 0.5)
     return b
 
 
@@ -173,6 +176,8 @@ def report(b: pd.DataFrame) -> str:
             s["group"] = "card"
         out.append(f"\n{title}\n" + s.to_string(index=False))
     g = b[~b["result"].isin(["void", "pending"])]
+    if len(g):
+        out.append("\n" + noise_report(g))
     if len(g) and "mean" in g:
         mae_line = (g["line"] - g["actual"]).abs().mean()
         mae_model = (g["mean"] - g["actual"]).abs().mean()
@@ -192,10 +197,33 @@ def report(b: pd.DataFrame) -> str:
     return "\n".join(out)
 
 
+def noise_report(g: pd.DataFrame) -> str:
+    """Results decided by one carry / catch are close to coin flips: show them apart from the
+    clear results, and compare wins with what the blended probabilities expected (luck vs edge).
+    Judge the model on the expected column and on CLV, not on a week's record."""
+    if "margin" not in g:
+        g = grade(g)
+    lines = ["Noise check (a result within one carry / catch of the line is close to a coin flip):"]
+    groups = [("all lines", g)]
+    if "card" in g and g["card"].fillna(False).astype(bool).any():
+        groups.append(("card", g[g["card"].fillna(False).astype(bool)]))
+    for name, d in groups:
+        one, clear = d[d["by_one"]], d[~d["by_one"]]
+        rec = lambda x: f"{(x['result'] == 'win').sum()}-{(x['result'] == 'loss').sum()}"
+        dec = d[d["result"].isin(["win", "loss"])]
+        exp_w = float(dec["p_side"].sum()) if "p_side" in dec else np.nan
+        exp_u = float(dec["ev"].sum()) if "ev" in dec else np.nan
+        lines.append(f"  {name:<9} decided by one: {len(one):>3} ({rec(one)}, {one['units'].sum():+.1f}u)   "
+                     f"clear: {len(clear):>3} ({rec(clear)}, {clear['units'].sum():+.1f}u)   "
+                     f"wins {(dec['result'] == 'win').sum()} vs expected {exp_w:.1f}, "
+                     f"units {dec['units'].sum():+.1f} vs expected {exp_u:+.1f}")
+    return "\n".join(lines)
+
+
 def update_log(log_path: Path, b: pd.DataFrame, season: int, week: int) -> pd.DataFrame:
     keep = ["season", "week", "player", "team", "market", "line", "over_odds", "under_odds", "side",
             "taken_odds", "p_side", "p_over_model", "novig_over", "blend_w", "edge", "ev", "card",
-            "mean", "actual", "outcome", "result", "units", "close_line", "clv", "line_move", "source"]
+            "mean", "actual", "outcome", "result", "units", "margin", "by_one", "close_line", "clv", "line_move", "source"]
     rows = b[b["result"] != "pending"].assign(season=season, week=week)
     rows = rows[[c for c in keep if c in rows.columns]]
     if log_path.exists():
@@ -255,6 +283,7 @@ def main(argv=None):
         lg = log[log["season"] == args.season]
         print(f"\nSeason to date ({lg['week'].nunique()} weeks, bets/season_log.csv)")
         print(summarize(lg).to_string(index=False))
+        print(noise_report(lg[lg["result"].isin(["win", "loss", "push"])]))
         if "card" in lg and lg["card"].fillna(False).astype(bool).any():
             print(summarize(lg[lg["card"].fillna(False).astype(bool)]).assign(group="card")
                   .to_string(index=False, header=False))

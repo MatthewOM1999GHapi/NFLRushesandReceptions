@@ -24,11 +24,42 @@ def starting_qb(team: str, shares: pd.DataFrame, avail: pd.Series, depth: pd.Dat
     return qbs["player_id"].iloc[0] if len(qbs) else None
 
 
-def scramble_rate(qb_row: pd.Series | None, lg_rate: float, cfg: Config) -> float:
+def scramble_rate(qb_row: pd.Series | None, lg_rate: float, cfg: Config,
+                  prior_rate: float | None = None) -> float:
+    """Team-window scramble rate shrunk toward ``prior_rate`` (the QB's own other starts, see
+    qb_career_prior) or, without one, the league rate."""
     k = cfg.shrink_scramble
+    target = lg_rate if prior_rate is None else prior_rate
     if qb_row is None:
-        return lg_rate
-    return float((qb_row["scrambles_w"] + k * lg_rate) / (qb_row["dropbacks_w"] + k))
+        return target
+    return float((qb_row["scrambles_w"] + k * target) / (qb_row["dropbacks_w"] + k))
+
+
+def qb_starts(pg: pd.DataFrame, cfg: Config) -> pd.DataFrame:
+    """Every QB start (>= qb_start_snap_pct of snaps or >= qb_start_dropbacks), any team."""
+    q = pg[pg["position"].eq("QB")]
+    start = (q["offense_pct"].fillna(0) >= cfg.qb_start_snap_pct) | (q["dropbacks"] >= cfg.qb_start_dropbacks)
+    cols = ["player_id", "game_id", "team", "season", "week", "dropbacks", "scrambles", "carries_d", "team_dr"]
+    return q.loc[start, cols]
+
+
+def qb_career_prior(starts: pd.DataFrame, qb_id: str, team: str, recent_seasons, lg_scramble: float,
+                    lg_designed_share: float, cfg: Config) -> dict | None:
+    """The QB's own rushing profile from starts the team window does not already count (other
+    teams, or seasons before the recent window), recency-weighted by his own start order and
+    shrunk to league with the usual pseudo-counts. None when he has no such starts."""
+    g = starts[starts["player_id"].eq(qb_id)]
+    g = g[~(g["team"].eq(team) & g["season"].isin(list(recent_seasons)))]
+    if g.empty:
+        return None
+    g = g.sort_values(["season", "week"], ascending=False).head(cfg.qb_career_max_starts)
+    w = np.power(0.5, np.arange(len(g)) / cfg.qb_career_half_life)
+    db, scr = float(np.sum(w * g["dropbacks"])), float(np.sum(w * g["scrambles"]))
+    cd, dr = float(np.sum(w * g["carries_d"])), float(np.sum(w * g["team_dr"]))
+    k_s, k_d = cfg.shrink_scramble, 60.0
+    return {"starts": int(len(g)),
+            "scramble_rate": (scr + k_s * lg_scramble) / (db + k_s),
+            "designed_share": (cd + k_d * lg_designed_share) / (dr + k_d)}
 
 
 def defense_pressure(p: pd.DataFrame, cfg: Config) -> pd.DataFrame:

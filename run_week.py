@@ -60,8 +60,8 @@ def price_week(res, lines: pd.DataFrame, cfg: Config) -> pd.DataFrame:
         q_model = po / dec if dec > 0 else 0.5
         w = 1.0
         if cfg.use_market_blend:
-            w = mblend.weight_for(bl, r["market"])
             nv_over = no_vig(float(r["over_odds"]), float(r["under_odds"]), cfg.devig_method)[0]
+            w = mblend.weight_for(bl, r["market"], mblend.model_side(q_model, nv_over))
             q = float(mblend.blend(q_model, nv_over, w))
             po, pu = q * dec, (1 - q) * dec
         pr = price_line(po, pu, pp, float(r["over_odds"]), float(r["under_odds"]), cfg.devig_method,
@@ -245,7 +245,8 @@ def main(argv=None):
                       f"[p10 {r['p10']:.0f}, p90 {r['p90']:.0f}]")
         return out
     card = priced[priced["card"].astype(bool)].sort_values("ev", ascending=False)
-    ws = ", ".join(f"{m} w={w:.2f}" for m, w in priced.groupby("market")["blend_w"].first().items())
+    ws = ", ".join(f"{m} w={'/'.join(f'{v:.2f}' for v in sorted(g.unique()))}"
+                   for m, g in priced.groupby("market")["blend_w"])
     if card.empty:
         print(f"\nNo bets: nothing clears EV {cfg.card_min_ev:.0%} after the market blend ({ws}). "
               "Best by EV:")

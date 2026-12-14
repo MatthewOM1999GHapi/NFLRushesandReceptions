@@ -17,7 +17,8 @@ from config import Config
 from features import injuries as inj_mod
 from features.matchup import build_matchup_tables, matchup_adjustment
 from features.player_shares import league_snap_ratios, player_game_table, player_shares
-from features.qb_rush import defense_pressure, designed_run_profile, scramble_rate, starting_qb
+from features.qb_rush import (defense_pressure, designed_run_profile, qb_career_prior, qb_starts,
+                              scramble_rate, starting_qb)
 from features.rb_roles import rb_roles, rotation_index
 from features.receiving import catch_curve, player_catch_rates, qb_cpoe, team_recent_cpoe
 from features.situational import STATES
@@ -130,6 +131,7 @@ def project_week(ctx: Context, season: int, week: int, live: bool = True,
     mtables = build_matchup_tables(p_r, cfg)
     lg_qb_share = _league_qb_designed_share(pg_r)
     qb_fracs = _starter_rush_fractions(pg[pg["season"] >= min(cfg.history_seasons) - 1])
+    qb_hist = qb_starts(pg, cfg) if cfg.qb_career_prior else None
 
     inj_week, report_week = inj_mod.injury_status(ctx.inj, season, week)
     ros = ctx.rosters[ctx.rosters["season"] == season]
@@ -137,7 +139,8 @@ def project_week(ctx: Context, season: int, week: int, live: bool = True,
     # each team's latest roster week: a team on bye has no rows for the league's latest week
     roster_latest = (ros_w[ros_w["week"] == ros_w.groupby("team")["week"].transform("max")]
                      if len(ros_w) else ros).sort_values("week")   # a player's last row = newest
-    if overrides is None:
+    if overrides is None and live:
+        # the overrides file is per week number, not season: never apply it to a backtest week
         overrides = inj_mod.load_overrides(cfg.lines_dir, week)
 
     disp = load_dispersion(cfg.cache_dir / "dispersion.json")
@@ -155,7 +158,7 @@ def project_week(ctx: Context, season: int, week: int, live: bool = True,
             ti, roles = _team_inputs(team, opp, spec, ctx, p_r, pg_r, tg_r, cfg, ratios, catch, cpoe,
                                      pressure, inj_week, report_week, week, roster_latest, overrides,
                                      sm, lg_qb_share, alpha_c, alpha_t, qb_fracs,
-                                     avail_log)
+                                     avail_log, qb_hist=qb_hist, recent_seasons=recent_seasons)
             tis[team] = ti
             role_rows.append(roles.assign(team=team))
         sim = simulate_game(tis[g.home_team], tis[g.away_team], sm, cfg.n_sims, cfg.seed + gi,
@@ -223,7 +226,8 @@ def _league_qb_designed_share(pg: pd.DataFrame) -> float:
 
 def _team_inputs(team, opp, spec, ctx, p_r, pg_r, tg_r, cfg, ratios, catch, cpoe, pressure, inj_week,
                  report_week, week, roster_latest, overrides, sm, lg_qb_share, alpha_c, alpha_t,
-                 qb_fracs=(1.0, 1.0), avail_log: list | None = None):
+                 qb_fracs=(1.0, 1.0), avail_log: list | None = None, qb_hist=None,
+                 recent_seasons=()):
     sh = player_shares(pg_r, tg_r, team, cfg, ratios, ctx.playcallers.get(team))
     scratch = inj_mod.healthy_scratch_rates(pg_r, tg_r, ctx.inj, team, rosters=ctx.rosters)
     avail = inj_mod.availability(sh, team, inj_week, report_week, week, roster_latest, ctx.depth,
@@ -246,14 +250,20 @@ def _team_inputs(team, opp, spec, ctx, p_r, pg_r, tg_r, cfg, ratios, catch, cpoe
         sh = pd.concat([sh, pd.DataFrame([new])], ignore_index=True)
     is_qb = sh["position"].eq("QB")
     sh.loc[is_qb & sh["player_id"].ne(qb), "play_prob"] = 0.0
+    career = None
     if qb is not None:
         sh.loc[sh["player_id"].eq(qb), "play_prob"] = max(float(avail.get(qb, 1.0)), 0.5)
-        # low-sample starter (e.g. backup promoted): blend toward league starting-QB share
+        if qb_hist is not None:
+            career = qb_career_prior(qb_hist, qb, team, recent_seasons, sm.lg_scramble_rate,
+                                     lg_qb_share, cfg)
+        # low-sample starter (e.g. backup promoted): blend toward his own earlier starts, else
+        # the league starting-QB share
         qi = sh.index[sh["player_id"].eq(qb)][0]
         n_db = float(sh.at[qi, "dropbacks_n"]) if "dropbacks_n" in sh else 0.0
         k = 60.0 if n_db < 150 else 0.0
+        target = career["designed_share"] if career else lg_qb_share
         for col in ["carry_share"] + [f"carry_share_{s}" for s in STATES]:
-            sh.at[qi, col] = (n_db * sh.at[qi, col] + k * lg_qb_share) / (n_db + k)
+            sh.at[qi, col] = (n_db * sh.at[qi, col] + k * target) / (n_db + k)
     sh.loc[is_qb, [f"target_share_{s}" for s in STATES] + ["target_share"]] = 0.0
     if avail_log is not None:
         log = sh[["player_id", "name", "position", "play_prob", "carry_share", "target_share"]].copy()
@@ -329,7 +339,8 @@ def _team_inputs(team, opp, spec, ctx, p_r, pg_r, tg_r, cfg, ratios, catch, cpoe
 
     # ---- QB scramble rate (opponent pressure scaled) ----------------------------------------
     qb_row = sh.iloc[qb_index] if qb_index is not None else None
-    scr = scramble_rate(qb_row, sm.lg_scramble_rate, cfg)
+    scr = scramble_rate(qb_row, sm.lg_scramble_rate, cfg,
+                        career["scramble_rate"] if career else None)
     scr_mult = float(pressure.loc[opp, "scramble_mult"]) if opp in pressure.index else 1.0
     scr *= scr_mult
 
@@ -349,6 +360,10 @@ def _team_inputs(team, opp, spec, ctx, p_r, pg_r, tg_r, cfg, ratios, catch, cpoe
                "rb_rotation": round(rot, 2), "cpoe_adj": round(cpoe_adj, 3)}
     if qb is not None:
         drivers.update({f"qb_{k}": round(v, 2) for k, v in designed_run_profile(p_r, qb).items()})
+        if career:
+            drivers.update({"qb_prior_starts": career["starts"],
+                            "qb_prior_scramble": round(career["scramble_rate"], 4),
+                            "qb_prior_designed": round(career["designed_share"], 4)})
     ti = TeamInputs(spec=spec, players=players, carry_states=base_c, target_states=base_t,
                     carry_full=carry_full, target_full=target_full, v_carry=v_c, v_target=v_t,
                     scramble_rate=scr, qb_index=qb_index, alpha_carries=a_c, alpha_targets=alpha_t,

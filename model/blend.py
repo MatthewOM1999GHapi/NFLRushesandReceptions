@@ -16,6 +16,13 @@ w is fit per market by log loss on out-of-sample predictions:
     shrunk toward a prior w (default: the stored prior, 0.5 initially) with ``prior_n``
     pseudo-lines. Rerun every week or two as graded weeks accumulate.
 cache/blend.json holds {market: {"w": ..., "n": ..., "source": ...}}; run_week.py applies it.
+
+Side-specific weights: a market entry may also hold w_over / w_under, used when the model leans
+that way (p_model above / below the book's no-vig). They are fit on the graded lines where the
+model leaned that side, shrunk toward the market's w (``side_prior_n`` pseudo-lines). Weeks 13-14
+2026: on 216 receptions lines where the model leaned under, the fitted w was 0 (bootstrap 90%
+upper bound 0.09); the over side was also 0 on 111 lines. --sides picks the markets that get them
+(default receptions).
 """
 from __future__ import annotations
 
@@ -67,12 +74,21 @@ def save(path: Path, d: dict) -> None:
     path.write_text(json.dumps(d, indent=2))
 
 
-def weight_for(blend_params: dict, market: str) -> float:
-    return float(blend_params.get(market, {}).get("w", DEFAULT_W))
+def weight_for(blend_params: dict, market: str, side: str | None = None) -> float:
+    """w for a market; with ``side`` (the model's lean: over / under) the side weight if fit."""
+    m = blend_params.get(market, {})
+    if side is not None and f"w_{side}" in m:
+        return float(m[f"w_{side}"])
+    return float(m.get("w", DEFAULT_W))
+
+
+def model_side(p_model: float, p_book: float) -> str:
+    return "over" if p_model > p_book else "under"
 
 
 def refit_from_log(log_path: Path, blend_path: Path, prior_n: float = 300.0,
-                   prior_w: float | None = None) -> dict:
+                   prior_w: float | None = None, sides: tuple[str, ...] = ("receptions",),
+                   side_prior_n: float = 100.0) -> dict:
     """Refit w per market on graded real lines in the season log (rows with p_over_model,
     novig_over and an over / under outcome), shrunk toward the current w."""
     import pandas as pd
@@ -93,9 +109,25 @@ def refit_from_log(log_path: Path, blend_path: Path, prior_n: float = 300.0,
               for k, v in (("model", 1.0), ("book", 0.0), ("blend", w))}
         print(f"{m:<11} n={len(g):>4}  w fit {w_fit:.2f} (prior {prior:.2f}) -> {w:.2f}   logloss "
               f"model {ll['model']:.4f}  book {ll['book']:.4f}  blend {ll['blend']:.4f}")
-        out[m] = {"w": round(w, 4), "n": int(len(g)), "w_real_fit": round(w_fit, 4),
+        keep = {k: v for k, v in cur.get(m, {}).items() if not k.startswith(("w_over", "w_under", "n_over", "n_under"))}
+        out[m] = {**keep, "w": round(w, 4), "n": int(len(g)), "w_real_fit": round(w_fit, 4),
                   "w_prior": prior, "source": f"real lines ({log_path.name}) shrunk to prior, "
                                                 f"prior_n={prior_n:g}"}
+        lean = np.where(g["p_over_model"].to_numpy() > g["novig_over"].to_numpy(), "over", "under")
+        for side in ("over", "under"):
+            gs, ys = g[lean == side], y[lean == side]
+            if not len(gs):
+                continue
+            ws_fit = fit_weight(gs["p_over_model"], gs["novig_over"], ys)
+            ws = shrink_weight(ws_fit, len(gs), w, side_prior_n)
+            ll_s = {k: log_loss(blend(gs["p_over_model"], gs["novig_over"], v), ys)
+                    for k, v in (("model", 1.0), ("book", 0.0), ("blend", ws))}
+            used = m in sides
+            print(f"  model leans {side:<5} n={len(gs):>4}  w fit {ws_fit:.2f} -> {ws:.2f}{'' if used else ' (not applied)'}"
+                  f"   logloss model {ll_s['model']:.4f}  book {ll_s['book']:.4f}  blend {ll_s['blend']:.4f}")
+            if used:
+                out[m][f"w_{side}"] = round(ws, 4)
+                out[m][f"n_{side}"] = int(len(gs))
     save(blend_path, out)
     return out
 
@@ -107,8 +139,12 @@ def main(argv=None):
     ap.add_argument("--prior-n", type=float, default=300.0)
     ap.add_argument("--prior-w", type=float, default=None,
                     help="weight to shrink toward (default: the prior stored in blend.json)")
+    ap.add_argument("--sides", nargs="*", default=["receptions"],
+                    help="markets that get side-specific weights (default receptions; none: --sides)")
+    ap.add_argument("--side-prior-n", type=float, default=100.0)
     args = ap.parse_args(argv)
-    refit_from_log(args.from_log, args.blend, args.prior_n, args.prior_w)
+    refit_from_log(args.from_log, args.blend, args.prior_n, args.prior_w, tuple(args.sides),
+                   args.side_prior_n)
 
 
 if __name__ == "__main__":

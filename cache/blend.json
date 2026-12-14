@@ -1,18 +1,22 @@
 {
   "receptions": {
-    "w": 0.3643,
-    "n": 126,
-    "w_real_fit": 0.0413,
+    "w": 0.2392,
+    "n": 327,
+    "w_real_fit": 0.0,
     "w_prior": 0.5,
-    "source": "real lines (week 13 2026 replay, 176 graded) shrunk to prior 0.5, prior_n=300",
-    "w_backtest": 0.95
+    "source": "real lines (season_log.csv) shrunk to prior, prior_n=300",
+    "w_backtest": 0.95,
+    "w_over": 0.1134,
+    "n_over": 111,
+    "w_under": 0.0757,
+    "n_under": 216
   },
   "rush_att": {
-    "w": 0.5504,
-    "n": 50,
-    "w_real_fit": 0.853,
+    "w": 0.4467,
+    "n": 135,
+    "w_real_fit": 0.3284,
     "w_prior": 0.5,
-    "source": "real lines (week 13 2026 replay, 176 graded) shrunk to prior 0.5, prior_n=300",
+    "source": "real lines (season_log.csv) shrunk to prior, prior_n=300",
     "w_backtest": 0.95
   }
 }

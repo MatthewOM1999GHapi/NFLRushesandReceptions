@@ -2,21 +2,37 @@
 
 Read this first in a new session. Work on branch `claude/week13-lines` (not merged to `main`).
 
-## Week 14 status (12 Dec 2026)
+## Week 14 status (14 Dec 2026, before MNF)
 
-- Lines: `lines/bet365_week14.csv` (140 Sunday/Monday lines from 8 Dec screenshots; MIN@NE rows
-  replaced with 10 Dec TNF prices). Snapshot `bets/week14_priced.csv` (last run 10 Dec with
-  Wednesday's injury report, `--refresh --trust-book --scenarios`).
-- TNF (MIN 10, NE 9) is in nflverse: `grade_week.py --week 14 --no-log` grades it, the rest pending.
-  Rated bets went 3-2 (+3.85 at 10 EUR stakes); the Vikings-win acca (Cousins O1.5 rush, DeVito U3.5
-  rush, Stevenson U14.5 rush) won. Raridon / Kyle Williams void (no stats yet).
-- To do before Sunday: re-run with Friday's injury report (`python run_week.py --week 14 --refresh
-  --trust-book --scenarios --top 20`), check QB starters (model now starts Tyler Shough over
-  Rattler at NO; Dalton vs Penix at ATL; Richardson, Mendoza, Sanders), refresh the report page.
-- After MNF: `grade_week.py --week 14` (logs to `bets/season_log.csv`), ask the user for closing
-  prices (`lines/bet365_week14_close.csv`) for CLV, refit the blend.
-- Manual drops I suggested on the Sunday card from game logs (model too low on new starters / role
-  changes): Mendoza U4.5, DeVito U3.5, Corum U18.5, Etienne U12.5.
+- Lines: `lines/bet365_week14.csv` (all games; PIT@JAX from Monday 14 Dec screenshots). Snapshot
+  `bets/week14_priced.csv` (each game priced by its last pre-kickoff run).
+- Graded so far (`bets/season_log.csv`, week 13 from the replay snapshot, week 14 minus PIT@JAX):
+  462 lines 223-239, -37.4u; the model expected 245 wins and +6.4u (overconfident, mostly
+  receptions unders). Card 23-19, +4.0u (expected 23.8 wins).
+- After MNF: `python grade_week.py --week 14` again (grades PIT@JAX), ask for closing prices
+  (`lines/bet365_week14_close.csv`) for CLV, then `python -m model.blend --from-log bets/season_log.csv`.
+- MNF advice given with the +40% Bet Builder boost (3+ legs, min evens): after the fixes below the
+  edges are Dowdle U7.5 rush (+7%) and Lawrence U2.5 rush (+4%); Hunter U1.5 rec no longer +EV.
+  Same-game builder pricing: `WeekResult.samples` are joint within a game; scratchpad scripts priced
+  combos as product of blended leg probabilities x the sims' correlation lift.
+
+## Fixes after week 14 Sunday
+
+- Receptions blend is side-specific (`w_over` / `w_under` in `cache/blend.json`, fit by
+  `model.blend --from-log`, shrunk to the market w with 100 pseudo-lines; `--sides` picks markets,
+  default receptions). Weeks 13-14: fitted w = 0 on both sides (216 under-lean lines, bootstrap 90%
+  upper bound 0.09) -> w_under 0.08, w_over 0.11, market w 0.24; rush_att w 0.55 -> 0.45 (rush
+  under-lean fit 0.09 on 93 lines, 90% CI 0-0.56: watch it, not applied yet).
+- QB rushing prior from the QB's own starts for other teams / older seasons
+  (`qb_career_prior`, `features/qb_rush.qb_career_prior`) instead of a league-average starter, for
+  the scramble rate and a low-sample starter's designed-run share. Backtest 2024-25 (every other
+  week): QBs it moves (n=186) log loss 0.628 -> 0.595, MAE 1.73 -> 1.68; other markets unchanged.
+  Dalton wk14 still 3.0 (one ATL game with 2 designed carries counts as 41 dropbacks vs 60 pseudo:
+  the low-sample designed-share shrink mixes units; a next step).
+- `grade_week.py` adds margin / by_one and a noise check: results within one carry / catch of the
+  line apart from clear ones, and wins / units vs what the blended probabilities expected.
+- Fixed: overrides file (per week number) was applied to backtest weeks; depth charts without
+  player_name no longer crash the override fallback.
 
 ## How the user works
 

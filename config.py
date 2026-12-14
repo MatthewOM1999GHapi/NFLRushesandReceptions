@@ -31,6 +31,12 @@ class Config:
     qb_starts_only: bool = True
     qb_start_snap_pct: float = 0.5         # a start: >= this share of offensive snaps ...
     qb_start_dropbacks: int = 15           # ... or at least this many dropbacks (snap data missing)
+    # QB's own starts for other teams / older seasons as the prior for his scramble rate and
+    # designed-run share (instead of a league-average starter): a backup promoted to start, or a
+    # QB new to his team, keeps his own rushing profile (week 14 2026: Dalton, 0 rushes on 1.5)
+    qb_career_prior: bool = True
+    qb_career_half_life: float = 16.0      # starts
+    qb_career_max_starts: int = 48
     # recent form: when a player's share over his last few games has moved clearly away from the
     # recency-weighted share, move part of the way toward it (role changes show up faster)
     role_recent_games: int = 2

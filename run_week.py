@@ -26,6 +26,8 @@ from model import blend as mblend  # noqa: E402
 from model import calibration as calib  # noqa: E402
 from model import scenarios as scn  # noqa: E402
 from model.booms import boom_table  # noqa: E402
+from model.roles import share_swing, tag_roles, team_starts  # noqa: E402
+from features.qb_rush import qb_starts  # noqa: E402
 from model.distributions import line_probs  # noqa: E402
 from model.pricing import no_vig, price_line  # noqa: E402
 from model.project import Context, project_week  # noqa: E402
@@ -78,14 +80,6 @@ def price_week(res, lines: pd.DataFrame, cfg: Config) -> pd.DataFrame:
     out["card"] = False
     out.loc[has, "card"] = select_card(out[has], cfg)
     return out
-
-
-def share_swing(inj_note, market: str) -> float:
-    """Total share moved by teammates' availability (from inj_note, e.g. "-39% carry: X back")."""
-    if not isinstance(inj_note, str):
-        return 0.0
-    kind = "carry" if market == "rush_att" else "target"
-    return sum(abs(int(x)) for x in re.findall(rf"([+-]\d+)% {kind}", inj_note)) / 100.0
 
 
 def select_card(priced: pd.DataFrame, cfg: Config) -> pd.Series:
@@ -220,6 +214,8 @@ def main(argv=None):
     print(f"Wrote {f} ({len(out)} rows)")
 
     priced = out.dropna(subset=["edge"]) if "edge" in out else pd.DataFrame()
+    if not priced.empty:
+        priced = priced.assign(role=tag_roles(priced, team_starts(qb_starts(ctx.pg, cfg), args.season, args.week)))
     if not priced.empty:
         cfg.bets_dir.mkdir(exist_ok=True)
         # a replay uses data the bettor did not have: keep it apart from the real snapshot

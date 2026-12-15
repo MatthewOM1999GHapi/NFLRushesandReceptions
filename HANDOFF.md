@@ -29,6 +29,11 @@ Read this first in a new session. Work on branch `claude/week13-lines` (not merg
   week): QBs it moves (n=186) log loss 0.628 -> 0.595, MAE 1.73 -> 1.68; other markets unchanged.
   Dalton wk14 still 3.0 (one ATL game with 2 designed carries counts as 41 dropbacks vs 60 pseudo:
   the low-sample designed-share shrink mixes units; a next step).
+- Role tags (`model/roles.py`: QB new starter < 4 team starts, QB established, role moved >= 5%
+  injury share swing, backup < 40% snaps, settled) saved in the priced snapshot and season log;
+  `grade_week.py` reports EV >= 3% bets by role with expected wins. Weeks 13-14, EV >= 10% rush:
+  QB new starter 4-4 (exp 4.7), QB established 1-1, backup 1-2, role moved 4-6 (exp 6.6), settled
+  3-3. Not enough to fit a weight per role; watch role moved.
 - `grade_week.py` adds margin / by_one and a noise check: results within one carry / catch of the
   line apart from clear ones, and wins / units vs what the blended probabilities expected.
 - Fixed: overrides file (per week number) was applied to backtest weeks; depth charts without

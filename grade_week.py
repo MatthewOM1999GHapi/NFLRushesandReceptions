@@ -145,6 +145,7 @@ def summarize(b: pd.DataFrame, by: str | None = None) -> pd.DataFrame:
         pl = d["units"].sum()
         clv = d["clv"] if "clv" in d else pd.Series(dtype=float)
         rows.append({"group": k, "bets": n, "record": f"{w}-{l}" + (f"-{p}" if p else ""),
+                     "exp_wins": round(float(d["p_side"].sum()), 1) if "p_side" in d else np.nan,
                      "pl_u": round(pl, 2), "roi": round(pl / n, 3) if n else np.nan,
                      "avg_clv": round(clv.mean(), 3) if clv.notna().any() else np.nan,
                      "clv_n": int(clv.notna().sum())})
@@ -154,6 +155,8 @@ def summarize(b: pd.DataFrame, by: str | None = None) -> pd.DataFrame:
 def add_groups(b: pd.DataFrame) -> pd.DataFrame:
     b = b.copy()
     b["ev_tier"] = pd.cut(b["ev"], EV_TIERS, labels=EV_LABELS, right=False)
+    if "role" in b:
+        b["role_bet"] = np.where(b["ev"] >= 0.03, b["market"] + " " + b["role"].astype(str), None)
     b["line_size"] = ""
     for m, (bins, labels) in LINE_BINS.items():
         sel = b["market"] == m
@@ -165,6 +168,8 @@ def report(b: pd.DataFrame) -> str:
     out = []
     sections = [("All lines", None), ("By market", "market"), ("By side", "side"),
                 ("By EV tier", "ev_tier"), ("By line size", "line_size")]
+    if "role" in b and b["role"].notna().any():
+        sections.append(("By role (model.roles), EV >= 3% only", "role_bet"))
     if "card" in b and b["card"].any():
         sections.insert(1, ("Card (blended bets)", "card"))
     for title, by in sections:
@@ -223,7 +228,7 @@ def noise_report(g: pd.DataFrame) -> str:
 def update_log(log_path: Path, b: pd.DataFrame, season: int, week: int) -> pd.DataFrame:
     keep = ["season", "week", "player", "team", "market", "line", "over_odds", "under_odds", "side",
             "taken_odds", "p_side", "p_over_model", "novig_over", "blend_w", "edge", "ev", "card",
-            "mean", "actual", "outcome", "result", "units", "margin", "by_one", "close_line", "clv", "line_move", "source"]
+            "mean", "actual", "outcome", "result", "units", "margin", "by_one", "role", "close_line", "clv", "line_move", "source"]
     rows = b[b["result"] != "pending"].assign(season=season, week=week)
     rows = rows[[c for c in keep if c in rows.columns]]
     if log_path.exists():

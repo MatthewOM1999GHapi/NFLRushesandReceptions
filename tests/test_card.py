@@ -17,3 +17,17 @@ def test_card_caps_and_skips_swings():
                       "market": ["rush_att"] * 5,
                       "inj_note": ["-39% carry: X back", None, None, None, None]})
     assert list(select_card(p, cfg)) == [False, True, True, False, False]
+
+
+def test_role_tags():
+    import pandas as pd
+    from model.roles import role_tag, tag_roles
+    assert role_tag("QB", "rush_att", 1, 0.0, 1.0) == "QB new starter"
+    assert role_tag("QB", "rush_att", 9, 0.0, 1.0) == "QB established"
+    assert role_tag("RB", "rush_att", None, 0.06, 0.7) == "role moved"
+    assert role_tag("RB", "rush_att", None, 0.01, 0.2) == "backup"
+    assert role_tag("WR", "receptions", None, 0.0, 0.8) == "settled"
+    p = pd.DataFrame({"player_id": ["q", "r"], "team": ["ATL", "ATL"], "position": ["QB", "RB"],
+                      "market": ["rush_att", "rush_att"], "snap_share": [1.0, 0.6],
+                      "inj_note": [None, "+12% carry: X out (p=0%, hist(4g))"]})
+    assert tag_roles(p, {("q", "ATL"): 5}).tolist() == ["QB established", "role moved"]
